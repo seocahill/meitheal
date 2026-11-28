@@ -1,5 +1,6 @@
 class Event < ApplicationRecord
   BOX_OFFICE_CLOSES_BEFORE_START = 30.minutes
+  SUMMARY_LENGTH = 200
 
   belongs_to :user
   has_many :tickets, dependent: :destroy
@@ -147,6 +148,13 @@ class Event < ApplicationRecord
       html = YoutubeEmbedTransformer.call(rich_description.to_s)
       html.gsub(/<a\s+href/, '<a target="_blank" rel="noopener" href').html_safe
     end
+  end
+
+  # The description as short plain text, for link previews.
+  def summary
+    return if rendered_description.blank?
+
+    Nokogiri::HTML.fragment(rendered_description).text.squish.truncate(SUMMARY_LENGTH)
   end
 
   private

@@ -11,6 +11,23 @@ module ApplicationHelper
     "sidebar-nav-link#{" sidebar-nav-active" if active}"
   end
 
+  # Open Graph and Twitter card tags so chat apps and social networks can
+  # unfurl a shared link. The image must be an absolute URL because crawlers
+  # fetch it without our host context; it is sized to the 1200x630 cards
+  # these apps display.
+  def link_preview_tags(title:, url:, description: nil, image: nil)
+    tags = [
+      tag.meta(property: "og:site_name", content: "THENCF"),
+      tag.meta(property: "og:type", content: "website"),
+      tag.meta(property: "og:title", content: title),
+      tag.meta(property: "og:url", content: url),
+      tag.meta(name: "twitter:card", content: image ? "summary_large_image" : "summary")
+    ]
+    tags << tag.meta(property: "og:description", content: description) if description.present?
+    tags << tag.meta(property: "og:image", content: polymorphic_url(image.variant(resize_to_limit: [ 1200, 630 ]))) if image
+    safe_join(tags, "\n")
+  end
+
   # Returns an inline SVG QR code for the given URL.
   def qr_code_svg(url, size: 6)
     RQRCode::QRCode.new(url).as_svg(

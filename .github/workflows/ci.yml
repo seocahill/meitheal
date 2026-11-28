@@ -7,7 +7,7 @@ on:
 
 jobs:
   scan_ruby:
-    runs-on: ubuntu-24.04 # Pinned on every job: ruby/setup-ruby has no prebuilt Ruby 3.4.2 on ubuntu-26.04 (latest)
+    runs-on: ubuntu-24.04 # Pinned on every job: ruby/setup-ruby has no prebuilt Ruby 3.4.13 on ubuntu-26.04 (latest)
 
     steps:
       - name: Checkout code
