@@ -23,6 +23,47 @@ class EventsControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, @published_event.title
   end
 
+  test "show gives link previews the event title, description and url" do
+    get event_path(@published_event)
+
+    assert_select "title", "Published Workshop | THENCF"
+    assert_select "meta[property='og:title'][content='Published Workshop']"
+    assert_select "meta[property='og:description'][content=?]", "A published event visible to all"
+    assert_select "meta[property='og:url'][content=?]", event_url(@published_event)
+    assert_select "meta[property='og:type'][content='website']"
+    assert_select "meta[property='og:site_name'][content='THENCF']"
+    assert_select "meta[name='twitter:card'][content='summary']"
+    assert_select "meta[property='og:image']", count: 0
+  end
+
+  test "show gives link previews an absolute image url when the event has an image" do
+    @published_event.image.attach(fixture_file_upload("sample.png", "image/png"))
+
+    get event_path(@published_event)
+
+    assert_select "meta[property='og:image'][content^='http://www.example.com/rails/active_storage/']"
+    assert_select "meta[name='twitter:card'][content='summary_large_image']"
+  end
+
+  test "show describes rich text events in plain text for link previews" do
+    event = events(:ticketed_event)
+    event.update!(rich_description: "<div>Doors at <strong>eight</strong> &amp; music after</div>")
+
+    get event_path(event)
+
+    assert_select "meta[property='og:description'][content=?]", "Doors at eight & music after"
+  end
+
+  test "show truncates long descriptions for link previews" do
+    @published_event.update!(description: "word " * 200)
+
+    get event_path(@published_event)
+
+    description = css_select("meta[property='og:description']").first["content"]
+    assert_operator description.length, :<=, 200
+    assert description.end_with?("...")
+  end
+
   test "show redirects for draft event when not signed in" do
     get event_path(@draft_event)
     assert_redirected_to events_path
