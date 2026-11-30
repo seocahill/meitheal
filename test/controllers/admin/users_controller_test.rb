@@ -52,6 +52,22 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to admin_users_path
   end
 
+  test "a user created by an owner gets an associate membership" do
+    sign_in_as(@owner)
+    post admin_users_path, params: { user: { email_address: "newmember@example.com", password: "password123", role: "viewer" } }
+
+    membership = User.find_by!(email_address: "newmember@example.com").memberships.sole
+    assert membership.associate?
+  end
+
+  test "a user that fails to save gets no membership" do
+    sign_in_as(@owner)
+    assert_no_difference "Membership.count" do
+      post admin_users_path, params: { user: { email_address: @viewer.email_address, password: "password123" } }
+    end
+    assert_response :unprocessable_entity
+  end
+
   test "owner can view edit form" do
     sign_in_as(@owner)
     get edit_admin_user_path(@viewer)
