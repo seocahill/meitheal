@@ -21,7 +21,7 @@ module Admin
 
     def approve
       @user.update!(approved: true)
-      @user.memberships.create!(membership_type: :associate, starts_on: Date.current) unless @user.memberships.exists?
+      @user.grant_associate_membership
       UserMailer.account_approved(@user).deliver_later
       redirect_to admin_users_path, notice: "#{@user.profile&.name || @user.email_address} has been approved and notified."
     end
@@ -34,6 +34,7 @@ module Admin
       @user = User.new(user_params)
       @user.approved = true # Admin-created users are automatically approved
       if @user.save
+        @user.grant_associate_membership
         redirect_to admin_users_path, notice: "User created successfully."
       else
         render :new, status: :unprocessable_entity

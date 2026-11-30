@@ -55,7 +55,7 @@ class NewsletterSubscriptionsController < ApplicationController
         approved: true
       )
       user.create_profile!(name: email.split("@").first)
-      user.memberships.create!(membership_type: :associate, starts_on: Date.current)
+      user.grant_associate_membership
     end
   end
 

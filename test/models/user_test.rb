@@ -85,4 +85,22 @@ class UserTest < ActiveSupport::TestCase
 
     assert_includes user.booking_membership_problem, "paid annual membership"
   end
+
+  test "grant_associate_membership gives a user with no membership an associate one from today" do
+    user = User.create!(email_address: "nomember@example.com", password: "password123", approved: true)
+
+    user.grant_associate_membership
+
+    membership = user.memberships.sole
+    assert membership.associate?
+    assert_equal Date.current, membership.starts_on
+  end
+
+  test "grant_associate_membership leaves a user who already has a membership alone" do
+    user = users(:viewer)
+
+    assert_no_difference "Membership.count" do
+      user.grant_associate_membership
+    end
+  end
 end

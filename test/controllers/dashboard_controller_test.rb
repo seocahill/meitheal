@@ -156,4 +156,24 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-member-booking]", count: 0
     assert_select "a[href='#{edit_booking_path(booking)}']", count: 0
   end
+
+  test "an approved member with no membership can open the dashboard" do
+    user = User.create!(email_address: "nomember@example.com", password: "password123", approved: true)
+    sign_in_as(user)
+    get dashboard_path
+
+    assert_response :success
+    assert_match "Complete your profile", response.body
+    assert_no_match "Become a full member", response.body
+  end
+
+  test "a member with a complete profile and no membership has nothing to get started on" do
+    user = User.create!(email_address: "nomember@example.com", password: "password123", approved: true)
+    Profile.create!(user: user, name: "No Member", bio: "Painter", visible: true)
+    sign_in_as(user)
+    get dashboard_path
+
+    assert_response :success
+    assert_no_match "Get started", response.body
+  end
 end

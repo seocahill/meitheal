@@ -43,6 +43,13 @@ class User < ApplicationRecord
     memberships.active.exists? && !memberships.active.first.associate?
   end
 
+  # Gives a user with no membership a free associate one, which an approved
+  # user needs before they can pay for a fee-paying membership. Associates pay
+  # nothing and gain no booking rights.
+  def grant_associate_membership
+    memberships.create!(membership_type: :associate, starts_on: Date.current) unless memberships.exists?
+  end
+
   # Why the user cannot book a space, worded for them to act on. Nil when they can.
   def booking_membership_problem
     return if has_active_membership?
