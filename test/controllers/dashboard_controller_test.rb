@@ -83,4 +83,67 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_match "Please settle outstanding payments", response.body
     assert_no_match(/before making new bookings/, response.body)
   end
+
+  def book(user, title, starts_at, **attrs)
+    Booking.create!(space: spaces(:front_room), user: user, title: title,
+                    starts_at: starts_at, ends_at: starts_at + 2.hours,
+                    agree_booking_rules: "1", agree_ethics: "1", **attrs)
+  end
+
+  test "with f233 on, a member's pending booking shows its space, time, status and change and cancel actions" do
+    Flipper.enable(:f233_member_bookings)
+    booking = book(@user, "Rehearsal", 1.week.from_now.change(hour: 14))
+    sign_in_as(@user)
+    get dashboard_path
+
+    assert_select "h3", text: "Your bookings"
+    assert_select "[data-member-booking='#{booking.id}']" do
+      assert_select "*", text: /Rehearsal/
+      assert_select "*", text: /#{spaces(:front_room).name}/
+      assert_select "*", text: /14:00–16:00/
+      assert_select "span", text: "Pending"
+      assert_select "span", text: "Unpaid"
+      assert_select "a[href='#{edit_booking_path(booking)}']", text: "Change"
+      assert_select "form[action='#{cancel_booking_path(booking)}'][data-turbo-confirm] button", text: "Cancel"
+    end
+  end
+
+  test "with f233 on, a confirmed booking says to contact us instead of offering change or cancel" do
+    Flipper.enable(:f233_member_bookings)
+    booking = book(@user, "Opening night", 1.week.from_now.change(hour: 19), status: :confirmed, paid: true)
+    sign_in_as(@user)
+    get dashboard_path
+
+    assert_select "[data-member-booking='#{booking.id}']" do
+      assert_select "span", text: "Confirmed"
+      assert_select "span", text: "Paid"
+      assert_select "a[href='#{contact_path}']", text: "Contact us to change this"
+      assert_select "a[href='#{edit_booking_path(booking)}']", count: 0
+      assert_select "form[action='#{cancel_booking_path(booking)}']", count: 0
+    end
+  end
+
+  test "with f233 on, cancelled bookings and other people's bookings are not listed" do
+    Flipper.enable(:f233_member_bookings)
+    book(@user, "Called off", 1.week.from_now.change(hour: 10), status: :cancelled)
+    book(@other_owner, "Someone else's session", 2.weeks.from_now.change(hour: 10))
+    sign_in_as(@user)
+    get dashboard_path
+
+    assert_no_match "Called off", response.body
+    assert_no_match "Someone else&#39;s session", response.body
+    assert_select "[data-member-booking]", count: 1
+    assert_select "[data-member-booking='#{bookings(:pending_booking).id}']"
+  end
+
+  test "with f233 off, the upcoming bookings card has no status or actions" do
+    booking = book(@user, "Rehearsal", 1.week.from_now.change(hour: 14))
+    sign_in_as(@user)
+    get dashboard_path
+
+    assert_select "h3", text: "Upcoming bookings"
+    assert_match "Rehearsal", response.body
+    assert_select "[data-member-booking]", count: 0
+    assert_select "a[href='#{edit_booking_path(booking)}']", count: 0
+  end
 end
