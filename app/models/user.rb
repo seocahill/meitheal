@@ -43,8 +43,9 @@ class User < ApplicationRecord
     memberships.active.exists? && !memberships.active.first.associate?
   end
 
-  # Every approved user holds a membership, so there is always one to pay
-  # against. Associates pay nothing and gain no booking rights.
+  # Gives a user with no membership a free associate one, which an approved
+  # user needs before they can pay for a fee-paying membership. Associates pay
+  # nothing and gain no booking rights.
   def grant_associate_membership
     memberships.create!(membership_type: :associate, starts_on: Date.current) unless memberships.exists?
   end
