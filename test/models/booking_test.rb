@@ -571,4 +571,14 @@ class BookingTest < ActiveSupport::TestCase
     assert_not_includes booking.bank_candidates, transfer
     assert_includes booking.payment_candidates, payment
   end
+
+  test "on_day? is true for every day a booking touches and false outside them" do
+    booking = Booking.new(starts_at: Time.zone.parse("2026-12-03 22:00"), ends_at: Time.zone.parse("2026-12-05 10:00"))
+
+    assert_not booking.on_day?(Date.new(2026, 12, 2))
+    assert booking.on_day?(Date.new(2026, 12, 3))
+    assert booking.on_day?(Date.new(2026, 12, 4))
+    assert booking.on_day?(Date.new(2026, 12, 5))
+    assert_not booking.on_day?(Date.new(2026, 12, 6))
+  end
 end

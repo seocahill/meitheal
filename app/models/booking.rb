@@ -37,6 +37,11 @@ class Booking < ApplicationRecord
     confirmed.unpaid.ended.where(user_id: user_ids).group(:user_id).count
   end
 
+  # Whether any part of the booking falls on this day.
+  def on_day?(date)
+    starts_at.to_date <= date && ends_at.to_date >= date
+  end
+
   def payment_overdue?
     confirmed? && !paid? && ends_at < 2.weeks.ago
   end
