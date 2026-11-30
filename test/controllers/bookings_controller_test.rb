@@ -379,4 +379,68 @@ class BookingsControllerTest < ActionDispatch::IntegrationTest
       agree_booking_rules: "1", agree_ethics: "1"
     )
   end
+
+  def phone_list_month
+    Date.current.next_month.beginning_of_month
+  end
+
+  test "with f235 on, the calendar lists the month's bookings by day with time, space and status" do
+    Flipper.enable(:f235_calendar_phone_list)
+    starts_at = (phone_list_month + 9.days).in_time_zone.change(hour: 14)
+    Booking.create!(space: spaces(:back_room), user: @viewer, title: "Life drawing",
+                    starts_at: starts_at, ends_at: starts_at + 2.hours,
+                    agree_booking_rules: "1", agree_ethics: "1")
+
+    get calendar_path(month: phone_list_month.strftime("%Y-%m"))
+
+    assert_select "[data-calendar-list].md\\:hidden" do
+      assert_select "h3", text: starts_at.strftime("%A %-d %B")
+      assert_select "li", text: /14:00–16:00/
+      assert_select "li", text: /Life drawing/
+      assert_select "li", text: /Back Room/
+      assert_select "li", text: /Pending/
+    end
+    assert_select "[data-calendar-grid].hidden.md\\:block"
+  end
+
+  test "with f235 on, a booking spanning days is listed on each day with its start and end" do
+    Flipper.enable(:f235_calendar_phone_list)
+    starts_at = (phone_list_month + 3.days).in_time_zone.change(hour: 10)
+    Booking.create!(space: @space, user: @owner, title: "Residency", status: :confirmed,
+                    starts_at: starts_at, ends_at: starts_at + 2.days,
+                    agree_booking_rules: "1", agree_ethics: "1")
+
+    get calendar_path(month: phone_list_month.strftime("%Y-%m"))
+
+    assert_select "[data-calendar-list] li", text: /Residency/, count: 3
+    assert_select "[data-calendar-list] li", text: /#{starts_at.strftime("%a %-d %b, %H:%M")}–#{(starts_at + 2.days).strftime("%a %-d %b, %H:%M")}/, count: 3
+    assert_select "[data-calendar-list] li", text: /Confirmed\s+Residency/, count: 3
+  end
+
+  test "with f235 on, today's bookings are marked as today" do
+    Flipper.enable(:f235_calendar_phone_list)
+    Booking.create!(space: @space, user: @owner, title: "Today's session", status: :confirmed,
+                    starts_at: Date.current.in_time_zone.change(hour: 1), ends_at: Date.current.in_time_zone.change(hour: 2),
+                    agree_booking_rules: "1", agree_ethics: "1")
+
+    get calendar_path(month: Date.current.strftime("%Y-%m"))
+
+    assert_select "[data-calendar-list] h3[aria-current='date']", text: /Today/
+  end
+
+  test "with f235 on, a month with no bookings says so" do
+    Flipper.enable(:f235_calendar_phone_list)
+
+    get calendar_path(month: (Date.current + 2.years).strftime("%Y-%m"))
+
+    assert_select "[data-calendar-list]", text: /No bookings this month/
+  end
+
+  test "with f235 off, the calendar has only the month grid" do
+    get calendar_path(month: phone_list_month.strftime("%Y-%m"))
+
+    assert_select "[data-calendar-list]", count: 0
+    assert_select "[data-calendar-grid]"
+    assert_select "[data-calendar-grid].hidden", count: 0
+  end
 end

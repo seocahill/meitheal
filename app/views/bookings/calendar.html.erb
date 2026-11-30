@@ -88,8 +88,11 @@
     </div>
   </div>
 
+  <% phone_list = Flipper.enabled?(:f235_calendar_phone_list, Current.user) %>
+  <%= render "month_list", month: @month, bookings: @bookings if phone_list %>
+
   <!-- Calendar Grid -->
-  <div class="bg-white rounded-lg shadow overflow-hidden">
+  <div data-calendar-grid class="bg-white rounded-lg shadow overflow-hidden<%= ' hidden md:block' if phone_list %>">
     <!-- Day headers -->
     <div class="grid grid-cols-7 bg-gray-50 border-b">
       <% %w[Sun Mon Tue Wed Thu Fri Sat].each do |day| %>
