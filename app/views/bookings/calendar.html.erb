@@ -106,7 +106,7 @@
       <% end_date = @month.end_of_month.end_of_week(:sunday) %>
 
       <% (start_date..end_date).each do |date| %>
-        <% day_bookings = @bookings.select { |b| b.starts_at.to_date <= date && b.ends_at.to_date >= date } %>
+        <% day_bookings = @bookings.select { |b| b.on_day?(date) } %>
         <div class="min-h-[100px] border-b border-r p-2 <%= 'bg-gray-50' unless date.month == @month.month %>">
           <div class="text-sm <%= date == Date.current ? 'bg-pink-600 text-white rounded-full w-6 h-6 flex items-center justify-center' : 'text-gray-500' %>">
             <%= date.day %>

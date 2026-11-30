@@ -1,7 +1,7 @@
 <%# The month's bookings as a list of days, for phones, where the month grid is too narrow to read. Shows what the grid shows, with the space and status written out. %>
 <div data-calendar-list class="md:hidden bg-white rounded-lg shadow">
   <% days = (month.beginning_of_month..month.end_of_month).filter_map do |date|
-       day_bookings = bookings.select { |b| b.starts_at.to_date <= date && b.ends_at.to_date >= date }
+       day_bookings = bookings.select { |b| b.on_day?(date) }
        [ date, day_bookings ] if day_bookings.any?
      end %>
   <% if days.empty? %>

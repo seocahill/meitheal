@@ -436,6 +436,18 @@ class BookingsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-calendar-list]", text: /No bookings this month/
   end
 
+  test "with f235 on for owners, an owner sees the list and a signed-out visitor sees only the grid" do
+    Flipper.enable_group(:f235_calendar_phone_list, :owners)
+
+    get calendar_path(month: phone_list_month.strftime("%Y-%m"))
+    assert_select "[data-calendar-list]", count: 0
+    assert_select "[data-calendar-grid].hidden", count: 0
+
+    sign_in_as(@owner)
+    get calendar_path(month: phone_list_month.strftime("%Y-%m"))
+    assert_select "[data-calendar-list]"
+  end
+
   test "with f235 off, the calendar has only the month grid" do
     get calendar_path(month: phone_list_month.strftime("%Y-%m"))
 
