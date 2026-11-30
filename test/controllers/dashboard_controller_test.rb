@@ -123,6 +123,16 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "with f233 on, a booking that runs past midnight shows the day it ends" do
+    Flipper.enable(:f233_member_bookings)
+    starts_at = 1.week.from_now.change(hour: 22)
+    booking = book(@user, "Late session", starts_at)
+    sign_in_as(@user)
+    get dashboard_path
+
+    assert_select "[data-member-booking='#{booking.id}']", text: /22:00–#{(starts_at + 2.hours).strftime("%a %-d %b")}, 00:00/
+  end
+
   test "with f233 on, cancelled bookings and other people's bookings are not listed" do
     Flipper.enable(:f233_member_bookings)
     book(@user, "Called off", 1.week.from_now.change(hour: 10), status: :cancelled)

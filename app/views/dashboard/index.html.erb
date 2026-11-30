@@ -249,7 +249,7 @@
             </ul>
           </div>
         <% end %>
-        <% if @my_bookings.any? && Flipper.enabled?(:f233_member_bookings, @user) %>
+        <% if @my_bookings.any? && @show_member_bookings %>
           <%= render "member_bookings", bookings: @my_bookings %>
         <% elsif @my_bookings.any? %>
           <div class="card p-4">
