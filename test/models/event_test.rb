@@ -115,6 +115,18 @@ class EventTest < ActiveSupport::TestCase
     assert_equal "image/png", event.qr_code.content_type
   end
 
+  test "event images can be analysed and resized for link previews" do
+    event = Event.create!(title: "Test", starts_at: 1.week.from_now, user: @viewer)
+    event.image.attach(io: file_fixture("sample.png").open, filename: "sample.png", content_type: "image/png")
+
+    event.image.blob.analyze
+    variant = event.image.variant(resize_to_limit: [ 1200, 630 ]).processed
+
+    assert_equal 1, event.image.blob.metadata[:width]
+    assert variant.image.attached?
+    assert_equal "image/png", variant.image.content_type
+  end
+
   test "ensure_qr_code does not overwrite an existing attachment" do
     event = Event.create!(title: "Test", starts_at: 1.week.from_now, user: @viewer)
     event.ensure_qr_code("https://thencf.art/events/#{event.id}")
