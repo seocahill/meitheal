@@ -44,7 +44,7 @@ gem "thruster", require: false
 
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
 gem "image_processing", "~> 2.2"
-# image_processing 2 no longer pulls in a processor; Active Storage variants use libvips
+# Active Storage processes variants with libvips; image_processing does not depend on it
 gem "ruby-vips", "~> 2.3"
 
 # AWS SDK for S3 storage [https://github.com/aws/aws-sdk-ruby]
