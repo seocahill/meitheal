@@ -571,7 +571,7 @@ DEPENDENCIES
   faraday
   flipper (~> 1.5)
   flipper-active_record (~> 1.4)
-  flipper-ui (~> 1.4)
+  flipper-ui (~> 1.5)
   image_processing (~> 1.2)
   importmap-rails
   jbuilder
