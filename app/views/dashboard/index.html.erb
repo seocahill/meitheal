@@ -71,14 +71,10 @@
                     <span class="text-gray-500 text-xs block"><%= booking.starts_at.strftime("%b %d, %H:%M") %></span>
                     <%= render "bookings/unpaid_warning", count: @unpaid_past_counts[booking.user_id] %>
                   </div>
-                  <% if @work_queue %>
-                    <div class="flex items-center gap-3">
-                      <%= button_to "Confirm", confirm_booking_path(booking), method: :patch, class: "text-green-600 hover:text-green-800 text-xs font-medium" %>
-                      <%= button_to "Decline", cancel_booking_path(booking), method: :patch, form: { data: { turbo_confirm: "Decline this booking?" } }, class: "text-red-600 hover:text-red-800 text-xs font-medium" %>
-                    </div>
-                  <% else %>
+                  <div class="flex items-center gap-3">
                     <%= button_to "Confirm", confirm_booking_path(booking), method: :patch, class: "text-green-600 hover:text-green-800 text-xs font-medium" %>
-                  <% end %>
+                    <%= button_to "Decline", cancel_booking_path(booking), method: :patch, form: { data: { turbo_confirm: "Decline this booking?" } }, class: "text-red-600 hover:text-red-800 text-xs font-medium" if @work_queue %>
+                  </div>
                 </li>
               <% end %>
             </ul>

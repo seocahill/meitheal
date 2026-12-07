@@ -10,14 +10,12 @@
     <ul class="space-y-2 mb-4">
       <% @pending_users.each do |user| %>
         <li class="flex items-center justify-between text-sm">
-          <% if @work_queue %>
-            <div class="truncate">
-              <span class="text-gray-700"><%= user.profile&.name || user.email_address %></span>
-              <span class="text-gray-500 text-xs block">Signed up <%= user.created_at.strftime("%-d %b") %></span>
-            </div>
-          <% else %>
-            <span class="text-gray-700 truncate"><%= user.profile&.name || user.email_address %></span>
-          <% end %>
+          <div class="truncate">
+            <span class="text-gray-700"><%= user.profile&.name || user.email_address %></span>
+            <% if @work_queue %>
+              <span class="text-gray-500 text-xs block">Signed up <%= user.created_at.strftime("%b %d, %Y") %></span>
+            <% end %>
+          </div>
           <%= button_to "Approve", approve_admin_user_path(user), method: :post, class: "text-green-600 hover:text-green-800 text-xs font-medium" %>
         </li>
       <% end %>

@@ -193,7 +193,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-pending-users]" do
       assert_select "h3", text: "Pending Users"
       assert_select "li", text: /Aoife Painter/
-      assert_select "li", text: /Signed up 3 Nov/
+      assert_select "li", text: /Signed up Nov 03, 2026/
       assert_select "form[action='#{approve_admin_user_path(applicant)}'] button", text: "Approve"
       assert_select "a[href='#{admin_users_path(approved: "pending")}']", text: "View all pending sign-ups →"
     end
