@@ -19,16 +19,27 @@ class DashboardController < ApplicationController
     @my_tickets = Ticket.paid.for_email(@user.email_address).eager_load(:event).merge(Event.upcoming)
     @unpaid_bookings = @user.bookings.confirmed.unpaid.includes(:space)
 
+    # With the work queue on, editors also get the sign-up queue (they may
+    # already approve sign-ups) and badges show the whole backlog, not the
+    # length of the shortened list.
+    @work_queue = Flipper.enabled?(:f253_editor_work_queue, @user)
+
     # Editor items
     if @user.can_edit?
       @pending_bookings = Booking.pending.upcoming.includes(:space, :user).limit(10)
+      @pending_bookings_count = @work_queue ? Booking.pending.upcoming.count : @pending_bookings.size
       @unpaid_past_counts = Booking.unpaid_past_counts_for(@pending_bookings.map(&:user_id))
       @draft_events = Event.draft.includes(:user).order(updated_at: :desc).limit(10)
     end
 
+    if @work_queue ? @user.can_edit? : @user.can_manage?
+      pending_users = User.where(approved: false)
+      @pending_users = pending_users.includes(:profile).order(created_at: :desc).limit(@work_queue ? 5 : 10)
+      @pending_users_count = @work_queue ? pending_users.count : @pending_users.size
+    end
+
     # Owner/admin items
     if @user.can_manage?
-      @pending_users = User.where(approved: false).includes(:profile).order(created_at: :desc).limit(10)
       @pending_proposals = Proposal.submitted.includes(:user, :funding_opportunity).order(submitted_at: :desc).limit(10)
     end
   end

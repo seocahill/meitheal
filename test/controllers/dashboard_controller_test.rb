@@ -176,4 +176,119 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_no_match "Get started", response.body
   end
+
+  def sign_up(name, created_at)
+    user = User.create!(email_address: "#{name.parameterize}@example.com", password: "password123",
+                        approved: false, created_at: created_at)
+    Profile.create!(user: user, name: name)
+    user
+  end
+
+  test "with f253 on, an editor sees the sign-up queue with each name, sign-up date and an Approve button" do
+    Flipper.enable(:f253_editor_work_queue)
+    applicant = sign_up("Aoife Painter", Time.zone.local(2026, 11, 3, 10))
+    sign_in_as(users(:editor))
+    get dashboard_path
+
+    assert_select "[data-pending-users]" do
+      assert_select "h3", text: "Pending Users"
+      assert_select "li", text: /Aoife Painter/
+      assert_select "li", text: /Signed up Nov 03, 2026/
+      assert_select "form[action='#{approve_admin_user_path(applicant)}'] button", text: "Approve"
+      assert_select "a[href='#{admin_users_path(approved: "pending")}']", text: "View all pending sign-ups →"
+    end
+  end
+
+  test "with f253 on, the sign-up queue shows the true count and links to the full list" do
+    Flipper.enable(:f253_editor_work_queue)
+    12.times { |i| sign_up("Applicant #{i}", i.days.ago) }
+    sign_in_as(users(:editor))
+    get dashboard_path
+
+    assert_select "[data-pending-users]" do
+      assert_select "[data-pending-count]", text: "12"
+      assert_select "li", count: 5
+      assert_select "a[href='#{admin_users_path(approved: "pending")}']", text: "Showing 5 of 12"
+      assert_select "a", text: "Showing 5 of 12", count: 1
+    end
+  end
+
+  test "with f253 on, an owner sees the sign-up queue once, among the editorial actions" do
+    Flipper.enable(:f253_editor_work_queue)
+    sign_up("Aoife Painter", 1.day.ago)
+    sign_in_as(users(:owner))
+    get dashboard_path
+
+    assert_select "[data-pending-users]", count: 1
+    assert_select "[data-editor-actions] [data-pending-users]", count: 1
+  end
+
+  test "with f253 on, a member does not see the sign-up queue" do
+    Flipper.enable(:f253_editor_work_queue)
+    sign_up("Aoife Painter", 1.day.ago)
+    sign_in_as(@user)
+    get dashboard_path
+
+    assert_select "[data-pending-users]", count: 0
+    assert_no_match "Aoife Painter", response.body
+  end
+
+  test "with f253 off, an editor does not see the sign-up queue" do
+    sign_up("Aoife Painter", 1.day.ago)
+    sign_in_as(users(:editor))
+    get dashboard_path
+
+    assert_select "[data-pending-users]", count: 0
+    assert_no_match "Aoife Painter", response.body
+  end
+
+  test "with f253 off, an owner sees the sign-up queue among the admin actions without dates or totals" do
+    sign_up("Aoife Painter", Time.zone.local(2026, 11, 3, 10))
+    sign_in_as(users(:owner))
+    get dashboard_path
+
+    assert_select "[data-pending-users]", count: 1
+    assert_select "[data-editor-actions] [data-pending-users]", count: 0
+    assert_select "[data-pending-users] li", text: /Aoife Painter/
+    assert_select "[data-pending-users] a[href='#{admin_users_path}']", text: "View all users →"
+    assert_no_match "Signed up", response.body
+    assert_no_match(/Showing \d+ of/, response.body)
+  end
+
+  test "with f253 on, pending bookings show the true count and link to the full pending list" do
+    Flipper.enable(:f253_editor_work_queue)
+    11.times { |i| book(@other_owner, "Session #{i}", (i + 1).days.from_now.change(hour: 9)) }
+    sign_in_as(users(:editor))
+    get dashboard_path
+
+    assert_select "[data-pending-bookings]" do
+      assert_select "[data-pending-count]", text: "12"
+      assert_select "li", count: 5
+      assert_select "a[href='#{admin_bookings_path(status: "pending")}']", text: "Showing 5 of 12"
+    end
+  end
+
+  test "with f253 on, each pending booking has Decline next to Confirm" do
+    Flipper.enable(:f253_editor_work_queue)
+    booking = bookings(:pending_booking)
+    sign_in_as(users(:editor))
+    get dashboard_path
+
+    assert_select "[data-pending-bookings]" do
+      assert_select "form[action='#{confirm_booking_path(booking)}'] button", text: "Confirm"
+      assert_select "form[action='#{cancel_booking_path(booking)}'][data-turbo-confirm] button", text: "Decline"
+    end
+  end
+
+  test "with f253 off, pending bookings have no Decline button or total" do
+    11.times { |i| book(@other_owner, "Session #{i}", (i + 1).days.from_now.change(hour: 9)) }
+    sign_in_as(users(:editor))
+    get dashboard_path
+
+    assert_select "[data-pending-bookings]" do
+      assert_select "[data-pending-count]", text: "10"
+      assert_select "form[action='#{cancel_booking_path(bookings(:pending_booking))}']", count: 0
+    end
+    assert_no_match(/Showing \d+ of/, response.body)
+  end
 end
