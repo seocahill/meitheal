@@ -1,0 +1,18 @@
+<article>
+  <% if event.image.attached? %>
+    <%= link_to event do %>
+      <%= image_tag event.image, alt: event.title, class: "w-full aspect-[16/9] object-cover mb-4" %>
+    <% end %>
+  <% end %>
+
+  <h3 class="text-xl font-semibold mb-1">
+    <%= link_to event.title, event, class: "underline hover:text-gray-600" %>
+    <% unless event.published? %>
+      <span class="ml-2 text-xs font-normal text-yellow-600 bg-yellow-100 px-2 py-1 rounded"><%= t("draft") %></span>
+    <% end %>
+  </h3>
+
+  <p class="text-gray-500 text-sm mb-2"><%= event.starts_at.strftime("%A %d %B %Y, %-l:%M%P") %><% if event.venue_name.present? %> · <%= event.venue_name %><% end %></p>
+
+  <%= link_to t("read_more"), event, class: "text-sm underline hover:text-gray-600" %>
+</article>

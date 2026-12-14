@@ -17,6 +17,113 @@ class EventsControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, @draft_event.title
   end
 
+  test "index lists events furthest in the future first with the flag off" do
+    past = Event.create!(title: "Last Month Talk", starts_at: 1.month.ago, published: true, user: @editor)
+    soon = Event.create!(title: "Tomorrow Gig", starts_at: 1.day.from_now, published: true, user: @editor)
+
+    get events_path
+
+    assert_response :success
+    titles = css_select("article h2 a").map(&:text)
+    assert titles.index(@published_event.title) < titles.index(soon.title)
+    assert titles.index(soon.title) < titles.index(past.title)
+    assert_select "h2", text: "Past events", count: 0
+  end
+
+  test "index lists upcoming events soonest first, then past events newest first, with the flag on" do
+    Flipper.enable(:f269_events_upcoming_first)
+    older = Event.create!(title: "Last Year Show", starts_at: 1.year.ago, published: true, user: @editor)
+    recent = Event.create!(title: "Last Month Talk", starts_at: 1.month.ago, published: true, user: @editor)
+    soon = Event.create!(title: "Tomorrow Gig", starts_at: 1.day.from_now, published: true, user: @editor)
+
+    get events_path
+
+    assert_response :success
+    assert_select "section#upcoming-events article h3 a" do |links|
+      titles = links.map(&:text)
+      assert_equal soon.title, titles.first
+      assert titles.index(soon.title) < titles.index(@published_event.title)
+      assert_not_includes titles, recent.title
+    end
+    assert_select "section#past-events h2", "Past events"
+    assert_select "section#past-events article h3 a" do |links|
+      assert_equal [ recent.title, older.title ], links.map(&:text)
+    end
+  end
+
+  test "index shows each event's day, date, start time and venue with the flag on" do
+    Flipper.enable(:f269_events_upcoming_first)
+    starts_at = 3.days.from_now.change(hour: 19, min: 30)
+    Event.create!(title: "Venue Gig", starts_at: starts_at, venue_name: "The Back Room", published: true, user: @editor)
+
+    get events_path
+
+    assert_select "article", text: /Venue Gig/ do
+      assert_select "p", text: "#{starts_at.strftime('%A %d %B %Y')}, 7:30pm · The Back Room"
+    end
+  end
+
+  test "index leaves out the venue when an event has none with the flag on" do
+    Flipper.enable(:f269_events_upcoming_first)
+    starts_at = 3.days.from_now.change(hour: 20, min: 0)
+    Event.create!(title: "No Venue Gig", starts_at: starts_at, published: true, user: @editor)
+
+    get events_path
+
+    assert_select "article", text: /No Venue Gig/ do
+      assert_select "p", text: "#{starts_at.strftime('%A %d %B %Y')}, 8:00pm"
+    end
+  end
+
+  test "index hides drafts from the public with the flag on" do
+    Flipper.enable(:f269_events_upcoming_first)
+
+    get events_path
+
+    assert_includes response.body, @published_event.title
+    assert_not_includes response.body, @draft_event.title
+  end
+
+  test "index shows editors every draft with the flag on" do
+    Flipper.enable(:f269_events_upcoming_first)
+    sign_in_as(@editor)
+
+    get events_path
+
+    assert_select "section#upcoming-events", text: /#{@draft_event.title}/
+  end
+
+  test "index shows a member their own drafts with the flag on" do
+    Flipper.enable(:f269_events_upcoming_first)
+    sign_in_as(@viewer)
+
+    get events_path
+
+    assert_select "section#upcoming-events", text: /#{@draft_event.title}/
+  end
+
+  test "index pages upcoming events ten at a time with the flag on" do
+    Flipper.enable(:f269_events_upcoming_first)
+    11.times { |i| Event.create!(title: "Series Night #{i + 1}", starts_at: (i + 1).hours.from_now, published: true, user: @editor) }
+
+    get events_path
+
+    assert_select "section#upcoming-events article", 10
+    assert_select "section#upcoming-events nav a[href*='upcoming_page=2']"
+
+    get events_path(upcoming_page: 2)
+
+    assert_select "section#upcoming-events article", 3
+  end
+
+  test "index leaves out the upcoming page links when everything fits on one page with the flag on" do
+    Flipper.enable(:f269_events_upcoming_first)
+
+    get events_path
+
+    assert_select "section#upcoming-events nav", count: 0
+  end
+
   test "show displays published event to public" do
     get event_path(@published_event)
     assert_response :success
