@@ -57,6 +57,25 @@ class EventsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#event-venue a[href=?]", "https://www.openstreetmap.org/search?query=1%20Main%20Street%20Ballina"
   end
 
+  test "show gives owners the venue when the flag is on for owners" do
+    Flipper.enable_group(:f271_event_venue, :owners)
+    @published_event.update!(venue_name: "The Back Room")
+    sign_in_as(@owner)
+
+    get event_path(@published_event)
+
+    assert_select "#event-venue span", text: "The Back Room"
+  end
+
+  test "show leaves the venue out for visitors when the flag is on only for owners" do
+    Flipper.enable_group(:f271_event_venue, :owners)
+    @published_event.update!(venue_name: "The Back Room")
+
+    get event_path(@published_event)
+
+    assert_select "#event-venue", count: 0
+  end
+
   test "show has no venue section when none is set with the flag on" do
     Flipper.enable(:f271_event_venue)
 
