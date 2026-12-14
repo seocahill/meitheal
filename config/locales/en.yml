@@ -71,6 +71,8 @@ en:
 
   # Events
   no_events: "No events yet."
+  past_events: "Past events"
+  no_upcoming_events: "Nothing coming up yet."
   sold_out: "Sold Out"
   online_sales_closed: "Online sales closed"
   on_sale_from: "On sale from"

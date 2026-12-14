@@ -69,6 +69,16 @@ class EventTest < ActiveSupport::TestCase
     assert future2_index < future1_index, "Earlier event should appear before later event"
   end
 
+  test "scope past returns events that have started, newest first" do
+    older = Event.create!(title: "Older", starts_at: 3.weeks.ago, user: @viewer)
+    recent = Event.create!(title: "Recent", starts_at: 2.days.ago, user: @viewer)
+    future = Event.create!(title: "Future", starts_at: 2.days.from_now, user: @viewer)
+
+    past = Event.past.to_a
+    assert_not_includes past, future
+    assert past.index(recent) < past.index(older), "More recent event should appear first"
+  end
+
   test "editable_by? returns true for event owner" do
     event = Event.new(user: @viewer)
     assert event.editable_by?(@viewer)
