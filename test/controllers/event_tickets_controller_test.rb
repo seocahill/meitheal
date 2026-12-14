@@ -123,6 +123,35 @@ class EventTicketsControllerTest < ActionDispatch::IntegrationTest
     assert_match @event.title, response.body
   end
 
+  test "receipt leaves out the venue with the flag off" do
+    @event.update!(venue_name: "The Back Room", venue_address: "1 Main Street, Ballina")
+
+    get receipt_event_tickets_path(@event, checkout_id: tickets(:paid_ticket).sumup_checkout_id)
+
+    assert_select "td", text: "Venue", count: 0
+    assert_not_includes response.body, "The Back Room"
+  end
+
+  test "receipt shows the venue name and address with the flag on" do
+    Flipper.enable(:f271_event_venue)
+    @event.update!(venue_name: "The Back Room", venue_address: "1 Main Street, Ballina")
+
+    get receipt_event_tickets_path(@event, checkout_id: tickets(:paid_ticket).sumup_checkout_id)
+
+    assert_select "tr", text: /Venue/ do
+      assert_select "td", text: /The Back Room/
+      assert_select "td", text: /1 Main Street, Ballina/
+    end
+  end
+
+  test "receipt has no venue row when none is set with the flag on" do
+    Flipper.enable(:f271_event_venue)
+
+    get receipt_event_tickets_path(@event, checkout_id: tickets(:paid_ticket).sumup_checkout_id)
+
+    assert_select "td", text: "Venue", count: 0
+  end
+
   test "receipt redirects to event for unknown checkout_id" do
     get receipt_event_tickets_path(@event, checkout_id: "unknown")
     assert_redirected_to event_path(@event)
