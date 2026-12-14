@@ -20,8 +20,8 @@ class EventsController < ApplicationController
 
     scope = scope.with_attached_image
     if Flipper.enabled?(:f269_events_upcoming_first, Current.user)
-      @upcoming_pagy, @upcoming_events = pagy(scope.upcoming, limit: 10, page_key: "upcoming_page")
-      @pagy, @events = pagy(scope.past, limit: 5)
+      @upcoming_pagy, @upcoming_events = pagy(scope.upcoming, limit: 10, page_key: "upcoming_page", fragment: "#upcoming-events")
+      @pagy, @events = pagy(scope.past, limit: 5, fragment: "#past-events")
       render :index_upcoming_first
     else
       @pagy, @events = pagy(scope.order(starts_at: :desc), limit: 5)

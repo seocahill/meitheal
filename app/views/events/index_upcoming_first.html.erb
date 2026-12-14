@@ -10,7 +10,7 @@
 
   <section id="upcoming-events">
     <h2 class="text-lg font-semibold text-gray-900 mb-4"><%= t("upcoming") %></h2>
-    <% if @upcoming_events.empty? %>
+    <% if @upcoming_pagy.count.zero? %>
       <p class="text-gray-500"><%= t("no_upcoming_events") %></p>
     <% else %>
       <div class="space-y-12">
@@ -25,7 +25,7 @@
     <% end %>
   </section>
 
-  <% if @events.any? %>
+  <% if @pagy.count.positive? %>
     <section id="past-events" class="mt-16">
       <h2 class="text-lg font-semibold text-gray-900 mb-4"><%= t("past_events") %></h2>
       <div class="space-y-12">

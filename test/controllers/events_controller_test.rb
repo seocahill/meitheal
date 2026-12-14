@@ -124,6 +124,65 @@ class EventsControllerTest < ActionDispatch::IntegrationTest
     assert_select "section#upcoming-events nav", count: 0
   end
 
+  test "index pages past events five at a time with the flag on" do
+    Flipper.enable(:f269_events_upcoming_first)
+    6.times { |i| Event.create!(title: "Archive Night #{i + 1}", starts_at: (i + 1).days.ago, published: true, user: @editor) }
+
+    get events_path
+
+    assert_select "section#past-events article", 5
+    assert_select "section#past-events nav a[href*='page=2'][href$='#past-events']"
+
+    get events_path(page: 2)
+
+    assert_select "section#past-events article", 1
+    assert_select "section#past-events article h3 a", "Archive Night 6"
+  end
+
+  test "index keeps each section's page when paging the other with the flag on" do
+    Flipper.enable(:f269_events_upcoming_first)
+    11.times { |i| Event.create!(title: "Series Night #{i + 1}", starts_at: (i + 1).hours.from_now, published: true, user: @editor) }
+    6.times { |i| Event.create!(title: "Archive Night #{i + 1}", starts_at: (i + 1).days.ago, published: true, user: @editor) }
+
+    get events_path(upcoming_page: 2)
+
+    assert_select "section#past-events nav a[href*='upcoming_page=2'][href*='page=2']"
+  end
+
+  test "index says nothing is coming up when there are no upcoming events with the flag on" do
+    Flipper.enable(:f269_events_upcoming_first)
+    Event.where("starts_at > ?", Time.current).destroy_all
+
+    get events_path
+
+    assert_select "section#upcoming-events p", "Nothing coming up yet."
+  end
+
+  test "index does not claim nothing is coming up on a page past the last with the flag on" do
+    Flipper.enable(:f269_events_upcoming_first)
+
+    get events_path(upcoming_page: 5)
+
+    assert_select "section#upcoming-events p", text: "Nothing coming up yet.", count: 0
+  end
+
+  test "index shows the owner the upcoming-first page when the flag is on for owners" do
+    Flipper.enable_group(:f269_events_upcoming_first, :owners)
+    sign_in_as(@owner)
+
+    get events_path
+
+    assert_select "section#upcoming-events"
+  end
+
+  test "index shows visitors the original page when the flag is on only for owners" do
+    Flipper.enable_group(:f269_events_upcoming_first, :owners)
+
+    get events_path
+
+    assert_select "section#upcoming-events", count: 0
+  end
+
   test "show displays published event to public" do
     get event_path(@published_event)
     assert_response :success
