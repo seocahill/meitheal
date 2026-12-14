@@ -69,6 +69,12 @@ class EventTest < ActiveSupport::TestCase
     assert future2_index < future1_index, "Earlier event should appear before later event"
   end
 
+  test "venue? is true when the event has a venue name or address" do
+    assert_not Event.new.venue?
+    assert Event.new(venue_name: "The Back Room").venue?
+    assert Event.new(venue_address: "1 Main Street, Ballina").venue?
+  end
+
   test "editable_by? returns true for event owner" do
     event = Event.new(user: @viewer)
     assert event.editable_by?(@viewer)

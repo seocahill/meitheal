@@ -32,6 +32,19 @@
     </div>
   </div>
 
+  <% if Flipper.enabled?(:f271_event_venue, Current.user) %>
+    <div>
+      <%= form.label :venue_name, "Venue name", class: "form-label" %>
+      <%= form.text_field :venue_name, class: "form-input" %>
+    </div>
+
+    <div>
+      <%= form.label :venue_address, "Venue address", class: "form-label" %>
+      <%= form.text_area :venue_address, rows: 2, class: "form-input" %>
+      <p class="text-xs text-gray-400 mt-1">Shown on the event page, with a link to a map, and on ticket receipts.</p>
+    </div>
+  <% end %>
+
   <div>
     <%= form.label :rich_description, "Description", class: "form-label mb-2" %>
     <%= form.rich_text_area :rich_description %>

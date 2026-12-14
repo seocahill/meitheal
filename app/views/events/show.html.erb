@@ -28,6 +28,17 @@
       <% end %>
     </p>
 
+    <% if Flipper.enabled?(:f271_event_venue, Current.user) && @event.venue? %>
+      <p id="event-venue" class="text-gray-800">
+        <% if @event.venue_name.present? %>
+          <span class="block font-semibold"><%= @event.venue_name %></span>
+        <% end %>
+        <% if @event.venue_address.present? %>
+          <%= link_to @event.venue_address, venue_map_url(@event.venue_address), target: "_blank", rel: "noopener" %>
+        <% end %>
+      </p>
+    <% end %>
+
     <% if @event.description.present? || @event.rich_description.present? %>
       <div class="mt-6">
         <%= @event.rendered_description %>

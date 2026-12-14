@@ -17,6 +17,73 @@ class EventsControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, @draft_event.title
   end
 
+  test "show leaves out the venue with the flag off" do
+    @published_event.update!(venue_name: "The Back Room", venue_address: "1 Main Street, Ballina")
+
+    get event_path(@published_event)
+
+    assert_not_includes response.body, "The Back Room"
+    assert_select "a[href^='https://www.openstreetmap.org']", count: 0
+  end
+
+  test "show gives the venue name and a map link for its address with the flag on" do
+    Flipper.enable(:f271_event_venue)
+    @published_event.update!(venue_name: "The Back Room", venue_address: "1 Main Street, Ballina")
+
+    get event_path(@published_event)
+
+    assert_select "#event-venue" do
+      assert_select "span", text: "The Back Room"
+      assert_select "a[href=?]", "https://www.openstreetmap.org/search?query=1%20Main%20Street%2C%20Ballina", text: "1 Main Street, Ballina"
+    end
+  end
+
+  test "show gives just the venue name when there is no address with the flag on" do
+    Flipper.enable(:f271_event_venue)
+    @published_event.update!(venue_name: "The Back Room")
+
+    get event_path(@published_event)
+
+    assert_select "#event-venue span", text: "The Back Room"
+    assert_select "#event-venue a", count: 0
+  end
+
+  test "show gives just the map link when there is no venue name with the flag on" do
+    Flipper.enable(:f271_event_venue)
+    @published_event.update!(venue_address: "1 Main Street\nBallina")
+
+    get event_path(@published_event)
+
+    assert_select "#event-venue a[href=?]", "https://www.openstreetmap.org/search?query=1%20Main%20Street%20Ballina"
+  end
+
+  test "show gives owners the venue when the flag is on for owners" do
+    Flipper.enable_group(:f271_event_venue, :owners)
+    @published_event.update!(venue_name: "The Back Room")
+    sign_in_as(@owner)
+
+    get event_path(@published_event)
+
+    assert_select "#event-venue span", text: "The Back Room"
+  end
+
+  test "show leaves the venue out for visitors when the flag is on only for owners" do
+    Flipper.enable_group(:f271_event_venue, :owners)
+    @published_event.update!(venue_name: "The Back Room")
+
+    get event_path(@published_event)
+
+    assert_select "#event-venue", count: 0
+  end
+
+  test "show has no venue section when none is set with the flag on" do
+    Flipper.enable(:f271_event_venue)
+
+    get event_path(@published_event)
+
+    assert_select "#event-venue", count: 0
+  end
+
   test "show displays published event to public" do
     get event_path(@published_event)
     assert_response :success
@@ -92,6 +159,37 @@ class EventsControllerTest < ActionDispatch::IntegrationTest
     sign_in_as(@viewer)
     get new_event_path
     assert_response :success
+  end
+
+  test "event form has no venue fields with the flag off" do
+    sign_in_as(@viewer)
+
+    get new_event_path
+
+    assert_select "input[name='event[venue_name]']", count: 0
+    assert_select "textarea[name='event[venue_address]']", count: 0
+  end
+
+  test "event form has venue name and address fields with the flag on" do
+    Flipper.enable(:f271_event_venue)
+    sign_in_as(@viewer)
+
+    get edit_event_path(@draft_event)
+
+    assert_select "label[for='event_venue_name']", "Venue name"
+    assert_select "input[name='event[venue_name]']"
+    assert_select "label[for='event_venue_address']", "Venue address"
+    assert_select "textarea[name='event[venue_address]']"
+  end
+
+  test "event owner can set the venue" do
+    sign_in_as(@viewer)
+
+    patch event_path(@draft_event), params: { event: { venue_name: "The Back Room", venue_address: "1 Main Street, Ballina" } }
+
+    @draft_event.reload
+    assert_equal "The Back Room", @draft_event.venue_name
+    assert_equal "1 Main Street, Ballina", @draft_event.venue_address
   end
 
   test "new event form defaults starts_at to noon today" do

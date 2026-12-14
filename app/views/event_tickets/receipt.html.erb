@@ -31,6 +31,17 @@
             <td class="py-3 font-medium text-gray-900"><%= @event.doors_at.strftime("%-l:%M%P") %></td>
           </tr>
           <% end %>
+          <% if Flipper.enabled?(:f271_event_venue, Current.user) && @event.venue? %>
+          <tr>
+            <td class="py-3 text-gray-500">Venue</td>
+            <td class="py-3 font-medium text-gray-900">
+              <%= @event.venue_name %>
+              <% if @event.venue_address.present? %>
+                <span class="block font-normal text-gray-500"><%= @event.venue_address %></span>
+              <% end %>
+            </td>
+          </tr>
+          <% end %>
           <tr>
             <td class="py-3 text-gray-500">Name</td>
             <td class="py-3 font-medium text-gray-900"><%= @ticket.buyer_name %></td>
