@@ -33,9 +33,19 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select "div.hidden.lg\\:flex", text: /Life Drawing Night/
   end
 
+  test "the phone list shows only the next three events with the flag on" do
+    Flipper.enable(:f270_home_events_on_phones)
+    4.times { |i| Event.create!(title: "Series Night #{i + 1}", starts_at: (i + 1).hours.from_now, published: true, user: users(:editor)) }
+
+    get root_path
+
+    assert_select "#upcoming-events-phone a.group", 3
+    assert_select "#upcoming-events-phone p", text: "Series Night 4", count: 0
+  end
+
   test "the phone list is left out when nothing is coming up with the flag on" do
     Flipper.enable(:f270_home_events_on_phones)
-    Event.where("starts_at > ?", Time.current).destroy_all
+    Event.upcoming.destroy_all
 
     get root_path
 

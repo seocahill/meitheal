@@ -27,7 +27,7 @@
       </nav>
 
       <% if @show_upcoming_events_on_phones && @upcoming_events.any? %>
-        <div id="upcoming-events-phone" class="lg:hidden mt-12">
+        <div id="upcoming-events-phone" class="lg:hidden mt-12 w-0 min-w-full">
           <%= render "upcoming_events" %>
         </div>
       <% end %>
