@@ -123,6 +123,59 @@ class EventTicketsControllerTest < ActionDispatch::IntegrationTest
     assert_match @event.title, response.body
   end
 
+  test "receipt shows confirmation for a paid ticket with the paid-only receipt flag on" do
+    Flipper.enable(:f272_receipt_paid_only)
+    ticket = tickets(:paid_ticket)
+    get receipt_event_tickets_path(@event, checkout_id: ticket.sumup_checkout_id)
+    assert_response :success
+    assert_match "Payment confirmed", response.body
+    assert_match ticket.buyer_name, response.body
+  end
+
+  test "receipt redirects a pending ticket to the event with the paid-only receipt flag on" do
+    Flipper.enable(:f272_receipt_paid_only)
+    ticket = tickets(:pending_ticket)
+    get receipt_event_tickets_path(@event, checkout_id: ticket.sumup_checkout_id)
+    assert_redirected_to event_path(@event)
+    assert_equal "Payment was not completed. Please try again.", flash[:alert]
+  end
+
+  test "receipt redirects a failed ticket to the event with the paid-only receipt flag on" do
+    Flipper.enable(:f272_receipt_paid_only)
+    ticket = tickets(:pending_ticket)
+    ticket.failed!
+    get receipt_event_tickets_path(@event, checkout_id: ticket.sumup_checkout_id)
+    assert_redirected_to event_path(@event)
+    assert_equal "Payment was not completed. Please try again.", flash[:alert]
+  end
+
+  test "receipt still renders a pending ticket with the paid-only receipt flag off" do
+    ticket = tickets(:pending_ticket)
+    get receipt_event_tickets_path(@event, checkout_id: ticket.sumup_checkout_id)
+    assert_response :success
+    assert_match "Payment confirmed", response.body
+    assert_match ticket.buyer_name, response.body
+  end
+
+  test "receipt redirects a reserved door booking to the event with the paid-only receipt flag on" do
+    Flipper.enable(:f272_receipt_paid_only)
+    ticket = tickets(:pending_ticket)
+    ticket.update!(status: :reserved)
+    get receipt_event_tickets_path(@event, checkout_id: ticket.sumup_checkout_id)
+    assert_redirected_to event_path(@event)
+  end
+
+  test "receipt without a checkout_id does not show a door booking, which has none" do
+    door_booking = @event.build_door_booking(buyer_name: "Door Booker", buyer_email: "door@example.com", quantity: 1)
+    door_booking.save!
+
+    get receipt_event_tickets_path(@event)
+    assert_redirected_to event_path(@event)
+
+    get receipt_event_tickets_path(@event, checkout_id: "")
+    assert_redirected_to event_path(@event)
+  end
+
   test "receipt redirects to event for unknown checkout_id" do
     get receipt_event_tickets_path(@event, checkout_id: "unknown")
     assert_redirected_to event_path(@event)
