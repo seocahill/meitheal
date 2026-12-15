@@ -97,7 +97,8 @@ class EventTicketsController < ApplicationController
   end
 
   def receipt
-    @ticket = @event.tickets.find_by(sumup_checkout_id: params[:checkout_id])
+    # Door bookings have no checkout id, so a blank one must never look one up.
+    @ticket = @event.tickets.find_by(sumup_checkout_id: params[:checkout_id]) if params[:checkout_id].present?
 
     if @ticket.nil?
       redirect_to event_path(@event)
