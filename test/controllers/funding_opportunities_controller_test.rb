@@ -129,4 +129,87 @@ class FundingOpportunitiesControllerTest < ActionDispatch::IntegrationTest
     approved = proposals(:approved)
     assert_not_includes response.body, approved.title
   end
+
+  # A member's own proposal outcome after the deadline (f280)
+  test "with f280 on, a member sees their rejected proposal and the owner's note after the deadline" do
+    Flipper.enable(:f280_proposal_outcome)
+    expired = funding_opportunities(:expired_grant)
+    expired.proposals.create!(user: @viewer, title: "Late Idea", status: :rejected, admin_notes: "The funder needed a match.")
+    sign_in_as(@viewer)
+    get funding_opportunity_path(expired)
+    assert_select "p", text: "Your proposal was not approved."
+    assert_select "p", text: "The funder needed a match."
+  end
+
+  test "with f280 off, a member's proposal outcome is hidden after the deadline" do
+    expired = funding_opportunities(:expired_grant)
+    expired.proposals.create!(user: @viewer, title: "Late Idea", status: :rejected, admin_notes: "The funder needed a match.")
+    sign_in_as(@viewer)
+    get funding_opportunity_path(expired)
+    assert_select "p", text: "Your proposal was not approved.", count: 0
+    assert_not_includes response.body, "The funder needed a match."
+  end
+
+  test "with f280 on, a member sees their approved proposal after the deadline" do
+    Flipper.enable(:f280_proposal_outcome)
+    expired = funding_opportunities(:expired_grant)
+    expired.proposals.create!(user: @viewer, title: "Late Idea", status: :approved)
+    sign_in_as(@viewer)
+    get funding_opportunity_path(expired)
+    assert_includes response.body, "Your proposal has been approved."
+  end
+
+  test "with f280 on, a member sees their submitted proposal is awaiting review after the deadline" do
+    Flipper.enable(:f280_proposal_outcome)
+    expired = funding_opportunities(:expired_grant)
+    expired.proposals.create!(user: @viewer, title: "Late Idea", status: :submitted)
+    sign_in_as(@viewer)
+    get funding_opportunity_path(expired)
+    assert_includes response.body, "and is awaiting review."
+  end
+
+  test "with f280 on, a member does not see another member's outcome or note after the deadline" do
+    Flipper.enable(:f280_proposal_outcome)
+    expired = funding_opportunities(:expired_grant)
+    expired.proposals.create!(user: @editor, title: "Editor Idea", status: :rejected, admin_notes: "Private note for the editor.")
+    sign_in_as(@viewer)
+    get funding_opportunity_path(expired)
+    assert_select "p", text: "Your proposal was not approved.", count: 0
+    assert_not_includes response.body, "Private note for the editor."
+  end
+
+  test "with f280 off, a draft on a closed opportunity shows no proposal panel" do
+    expired = funding_opportunities(:expired_grant)
+    expired.proposals.create!(user: @viewer, title: "Unfinished")
+    sign_in_as(@viewer)
+    get funding_opportunity_path(expired)
+    assert_not_includes response.body, "This opportunity has closed."
+    assert_not_includes response.body, "You have a draft proposal"
+  end
+
+  test "with f280 on, a draft on a closed opportunity says it has closed instead of offering editing" do
+    Flipper.enable(:f280_proposal_outcome)
+    expired = funding_opportunities(:expired_grant)
+    draft = expired.proposals.create!(user: @viewer, title: "Unfinished")
+    sign_in_as(@viewer)
+    get funding_opportunity_path(expired)
+    assert_includes response.body, "This opportunity has closed."
+    assert_select "a[href=?]", edit_funding_opportunity_proposal_path(expired, draft), count: 0
+  end
+
+  test "with f280 on, a member without a proposal on a closed opportunity is not offered to apply" do
+    Flipper.enable(:f280_proposal_outcome)
+    expired = funding_opportunities(:expired_grant)
+    sign_in_as(@viewer)
+    get funding_opportunity_path(expired)
+    assert_select "a[href=?]", new_funding_opportunity_proposal_path(expired), count: 0
+  end
+
+  test "with f280 on, a draft on an open opportunity still offers editing" do
+    Flipper.enable(:f280_proposal_outcome)
+    draft = proposals(:draft)
+    sign_in_as(@owner)
+    get funding_opportunity_path(draft.funding_opportunity)
+    assert_select "a[href=?]", edit_funding_opportunity_proposal_path(draft.funding_opportunity, draft), text: "Continue Editing"
+  end
 end
