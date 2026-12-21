@@ -111,6 +111,46 @@ class FundingOpportunitiesControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to funding_opportunities_path
   end
 
+  # Opportunities with proposals are kept (f281)
+  test "with f281 on, deleting an opportunity that has proposals is refused and keeps them" do
+    Flipper.enable(:f281_keep_opportunities_with_proposals)
+    sign_in_as(@editor)
+    assert_no_difference [ "FundingOpportunity.count", "Proposal.count" ] do
+      delete funding_opportunity_path(@opportunity)
+    end
+    assert_redirected_to funding_opportunity_path(@opportunity)
+    assert_equal "This opportunity has proposals, so it can't be deleted.", flash[:alert]
+  end
+
+  test "with f281 on, the member who added an opportunity cannot delete it once others have proposed" do
+    Flipper.enable(:f281_keep_opportunities_with_proposals)
+    opportunity = FundingOpportunity.create!(title: "Member Find", organization: "Somewhere", deadline: 1.month.from_now, created_by: @viewer)
+    opportunity.proposals.create!(user: @editor, title: "Editor Idea")
+    sign_in_as(@viewer)
+    assert_no_difference "Proposal.count" do
+      delete funding_opportunity_path(opportunity)
+    end
+    assert_redirected_to funding_opportunity_path(opportunity)
+  end
+
+  test "with f281 on, an opportunity without proposals deletes as before" do
+    Flipper.enable(:f281_keep_opportunities_with_proposals)
+    opportunity = FundingOpportunity.create!(title: "Empty", organization: "Somewhere", deadline: 1.month.from_now)
+    sign_in_as(@editor)
+    assert_difference "FundingOpportunity.count", -1 do
+      delete funding_opportunity_path(opportunity)
+    end
+    assert_redirected_to funding_opportunities_path
+  end
+
+  test "with f281 off, deleting an opportunity also deletes its proposals" do
+    sign_in_as(@editor)
+    assert_difference "Proposal.count", -@opportunity.proposals.count do
+      delete funding_opportunity_path(@opportunity)
+    end
+    assert_redirected_to funding_opportunities_path
+  end
+
   # Approved proposals transparency
   test "authenticated member can see approved proposals on show page" do
     sign_in_as(@viewer)
