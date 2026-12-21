@@ -50,9 +50,12 @@
 
   <div>
     <%= form.label :portfolio_images, "Portfolio Images", class: "form-label" %>
-    <% if profile.portfolio_images.attached? %>
+    <%# Saved images are re-submitted, since assigning to has_many_attached replaces the whole set %>
+    <% saved_images = profile.portfolio_images.reject(&:new_record?) %>
+    <% if saved_images.any? %>
       <div class="mt-2 mb-2 grid grid-cols-4 gap-2">
-        <% profile.portfolio_images.each do |image| %>
+        <% saved_images.each do |image| %>
+          <%= form.hidden_field :portfolio_images, multiple: true, value: image.blob.signed_id %>
           <%= image_tag image, class: "w-full h-20 object-cover rounded-lg" %>
         <% end %>
       </div>

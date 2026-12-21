@@ -78,4 +78,59 @@ class ProposalsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to funding_opportunities_path
     assert_equal "This funding opportunity is closed.", flash[:alert]
   end
+
+  # Attachments survive edits: the form re-submits the files already attached
+  test "saving a draft without choosing a file keeps its documents" do
+    proposal = proposals(:draft)
+    proposal.documents.attach(fixture_file_upload("sample.pdf", "application/pdf"))
+    sign_in_as users(:owner)
+
+    get edit_funding_opportunity_proposal_path(proposal.funding_opportunity, proposal)
+    patch funding_opportunity_proposal_path(proposal.funding_opportunity, proposal), params: {
+      proposal: { title: "Updated Title", documents: submitted_attachment_values("proposal[documents][]") }
+    }
+
+    assert_redirected_to funding_opportunity_path(proposal.funding_opportunity)
+    assert_equal [ "sample.pdf" ], proposal.reload.documents.map { |doc| doc.filename.to_s }
+  end
+
+  test "uploading a document to a draft adds it alongside existing ones" do
+    proposal = proposals(:draft)
+    proposal.documents.attach(fixture_file_upload("sample.pdf", "application/pdf"))
+    sign_in_as users(:owner)
+
+    get edit_funding_opportunity_proposal_path(proposal.funding_opportunity, proposal)
+    documents = submitted_attachment_values("proposal[documents][]") + [ fixture_file_upload("sample.png", "image/png") ]
+    patch funding_opportunity_proposal_path(proposal.funding_opportunity, proposal), params: {
+      proposal: { title: "Updated Title", documents: documents }
+    }
+
+    assert_equal [ "sample.pdf", "sample.png" ], proposal.reload.documents.map { |doc| doc.filename.to_s }.sort
+  end
+
+  test "an invalid save keeps the existing documents on the re-rendered form" do
+    proposal = proposals(:draft)
+    proposal.documents.attach(fixture_file_upload("sample.pdf", "application/pdf"))
+    sign_in_as users(:owner)
+
+    get edit_funding_opportunity_proposal_path(proposal.funding_opportunity, proposal)
+    documents = submitted_attachment_values("proposal[documents][]") + [ fixture_file_upload("sample.png", "image/png") ]
+    patch funding_opportunity_proposal_path(proposal.funding_opportunity, proposal), params: {
+      proposal: { title: "", documents: documents }
+    }
+    assert_response :unprocessable_entity
+
+    patch funding_opportunity_proposal_path(proposal.funding_opportunity, proposal), params: {
+      proposal: { title: "Fixed Title", documents: submitted_attachment_values("proposal[documents][]") }
+    }
+    assert_redirected_to funding_opportunity_path(proposal.funding_opportunity)
+    assert_equal [ "sample.pdf" ], proposal.reload.documents.map { |doc| doc.filename.to_s }
+  end
+
+  private
+
+  # The values the browser sends for a multiple file field when no new file is chosen
+  def submitted_attachment_values(name)
+    css_select("input[name='#{name}']").reject { |input| input["type"] == "file" }.map { |input| input["value"] }
+  end
 end
