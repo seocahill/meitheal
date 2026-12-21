@@ -150,11 +150,4 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to profile_path(@owner_profile)
     assert_equal 1, @owner_profile.reload.portfolio_images.count
   end
-
-  private
-
-  # The values the browser sends for a multiple file field when no new file is chosen
-  def submitted_attachment_values(name)
-    css_select("input[name='#{name}']").reject { |input| input["type"] == "file" }.map { |input| input["value"] }
-  end
 end

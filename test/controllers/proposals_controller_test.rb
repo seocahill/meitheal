@@ -127,10 +127,18 @@ class ProposalsControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ "sample.pdf" ], proposal.reload.documents.map { |doc| doc.filename.to_s }
   end
 
-  private
+  test "a member re-opening their draft keeps its documents when saving" do
+    proposal = proposals(:draft)
+    proposal.update!(user: @user)
+    proposal.documents.attach(fixture_file_upload("sample.pdf", "application/pdf"))
+    sign_in_as @user
 
-  # The values the browser sends for a multiple file field when no new file is chosen
-  def submitted_attachment_values(name)
-    css_select("input[name='#{name}']").reject { |input| input["type"] == "file" }.map { |input| input["value"] }
+    get new_funding_opportunity_proposal_path(proposal.funding_opportunity)
+    patch funding_opportunity_proposal_path(proposal.funding_opportunity, proposal), params: {
+      proposal: { title: "Updated Title", documents: submitted_attachment_values("proposal[documents][]") }
+    }
+
+    assert_redirected_to funding_opportunity_path(proposal.funding_opportunity)
+    assert_equal [ "sample.pdf" ], proposal.reload.documents.map { |doc| doc.filename.to_s }
   end
 end
