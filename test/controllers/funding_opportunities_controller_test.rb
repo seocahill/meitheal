@@ -131,6 +131,17 @@ class FundingOpportunitiesControllerTest < ActionDispatch::IntegrationTest
       delete funding_opportunity_path(opportunity)
     end
     assert_redirected_to funding_opportunity_path(opportunity)
+    assert_equal "This opportunity has proposals, so it can't be deleted.", flash[:alert]
+  end
+
+  test "with f281 on, a member who cannot edit an opportunity is still refused permission to delete it" do
+    Flipper.enable(:f281_keep_opportunities_with_proposals)
+    sign_in_as(@viewer)
+    assert_no_difference "FundingOpportunity.count" do
+      delete funding_opportunity_path(@opportunity)
+    end
+    assert_redirected_to funding_opportunities_path
+    assert_equal "You don't have permission to do that.", flash[:alert]
   end
 
   test "with f281 on, an opportunity without proposals deletes as before" do
