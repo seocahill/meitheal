@@ -152,9 +152,39 @@ class FundingOpportunitiesControllerTest < ActionDispatch::IntegrationTest
 
   test "with f280 on, a member sees their approved proposal after the deadline" do
     Flipper.enable(:f280_proposal_outcome)
-    sign_in_as(@owner)
-    get funding_opportunity_path(funding_opportunities(:expired_grant))
+    expired = funding_opportunities(:expired_grant)
+    expired.proposals.create!(user: @viewer, title: "Late Idea", status: :approved)
+    sign_in_as(@viewer)
+    get funding_opportunity_path(expired)
     assert_includes response.body, "Your proposal has been approved."
+  end
+
+  test "with f280 on, a member sees their submitted proposal is awaiting review after the deadline" do
+    Flipper.enable(:f280_proposal_outcome)
+    expired = funding_opportunities(:expired_grant)
+    expired.proposals.create!(user: @viewer, title: "Late Idea", status: :submitted)
+    sign_in_as(@viewer)
+    get funding_opportunity_path(expired)
+    assert_includes response.body, "and is awaiting review."
+  end
+
+  test "with f280 on, a member does not see another member's outcome or note after the deadline" do
+    Flipper.enable(:f280_proposal_outcome)
+    expired = funding_opportunities(:expired_grant)
+    expired.proposals.create!(user: @editor, title: "Editor Idea", status: :rejected, admin_notes: "Private note for the editor.")
+    sign_in_as(@viewer)
+    get funding_opportunity_path(expired)
+    assert_select "p", text: "Your proposal was not approved.", count: 0
+    assert_not_includes response.body, "Private note for the editor."
+  end
+
+  test "with f280 off, a draft on a closed opportunity shows no proposal panel" do
+    expired = funding_opportunities(:expired_grant)
+    expired.proposals.create!(user: @viewer, title: "Unfinished")
+    sign_in_as(@viewer)
+    get funding_opportunity_path(expired)
+    assert_not_includes response.body, "This opportunity has closed."
+    assert_not_includes response.body, "You have a draft proposal"
   end
 
   test "with f280 on, a draft on a closed opportunity says it has closed instead of offering editing" do
