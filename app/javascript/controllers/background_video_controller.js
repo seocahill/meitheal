@@ -16,7 +16,8 @@ export default class extends Controller {
 
   toggle() {
     if (this.videoTarget.paused) {
-      this.videoTarget.play()
+      // Browsers can refuse to play, for example in low power mode.
+      this.videoTarget.play().catch(() => this.updateButton())
     } else {
       this.videoTarget.pause()
     }
