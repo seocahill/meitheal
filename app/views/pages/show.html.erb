@@ -1,3 +1,9 @@
+<% page_title @page.title %>
+<% if @page.published? %>
+  <% content_for :head do %>
+    <%= link_preview_tags(title: @page.title, url: @page.locale == "ga" ? ga_page_url(@page.slug) : page_url(@page.slug), description: @page.summary) %>
+  <% end %>
+<% end %>
 <div class="max-w-2xl mx-auto px-4 py-8">
   <% if !@page.published? %>
     <div class="bg-yellow-100 border border-yellow-400 text-yellow-700 px-4 py-3 rounded mb-6">
@@ -5,7 +11,7 @@
     </div>
   <% end %>
 
-  <article class="prose prose-lg max-w-none">
+  <article lang="<%= @page.locale %>" class="prose prose-lg max-w-none">
     <h1 class="text-3xl font-bold mb-8"><%= @page.title %></h1>
 
     <%= @page.content %>

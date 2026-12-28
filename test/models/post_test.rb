@@ -35,4 +35,24 @@ class PostTest < ActiveSupport::TestCase
     post.valid?
     assert_equal "duplicate-1", post.slug
   end
+
+  test "summary is the excerpt when there is one" do
+    assert_equal "This is test post one", posts(:one).summary
+  end
+
+  test "summary falls back to the body as plain text without attachments" do
+    post = posts(:one)
+    image = ActiveStorage::Blob.create_and_upload!(io: file_fixture("sample.png").open, filename: "sample.png", content_type: "image/png")
+    post.update!(excerpt: nil, body: "<h1>Open day</h1><p>All welcome</p>#{ActionText::Attachment.from_attachable(image).to_html}")
+
+    assert_equal "Open day All welcome", post.reload.summary
+  end
+
+  test "summary is short" do
+    assert_equal 200, Post.new(excerpt: "word " * 100).summary.length
+  end
+
+  test "summary is nil without an excerpt or body" do
+    assert_nil Post.new.summary
+  end
 end

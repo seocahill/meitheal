@@ -1,6 +1,7 @@
 class Event < ApplicationRecord
+  include Summarizable
+
   BOX_OFFICE_CLOSES_BEFORE_START = 30.minutes
-  SUMMARY_LENGTH = 200
 
   belongs_to :user
   has_many :tickets, dependent: :destroy
@@ -154,7 +155,7 @@ class Event < ApplicationRecord
   def summary
     return if rendered_description.blank?
 
-    Nokogiri::HTML.fragment(rendered_description).text.squish.truncate(SUMMARY_LENGTH)
+    summarize(Nokogiri::HTML.fragment(rendered_description).text)
   end
 
   private
