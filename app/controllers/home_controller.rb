@@ -6,6 +6,7 @@ class HomeController < ApplicationController
     if authenticated?
       redirect_to dashboard_path
     else
+      @light_background = Flipper.enabled?(:f291_light_home_background, Current.user)
       @upcoming_events = Event.published.upcoming.limit(3)
     end
   end

@@ -55,6 +55,8 @@ en:
   # Home page
   upcoming: "Upcoming"
   view_all_events: "View all events →"
+  pause_background: "Pause background"
+  play_background: "Play background"
 
   # Footer
   org_tagline: "THENCF · North Connacht Cultural Co-op · Ballina, Co. Mayo"
