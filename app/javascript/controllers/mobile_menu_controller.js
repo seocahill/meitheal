@@ -26,6 +26,11 @@ export default class extends Controller {
     }
   }
 
+  // Focus must not move to controls hidden behind the open menu.
+  closeOnFocusOutside({ target }) {
+    if (target instanceof Node && !this.element.contains(target)) this.close()
+  }
+
   // Tells screen readers whether the menu is open.
   updateButton() {
     if (this.hasButtonTarget) {

@@ -1,6 +1,6 @@
 <%# Navigation for signed-out visitors below the md breakpoint, where the top bar links are hidden. %>
 <div class="md:hidden" data-controller="mobile-menu"
-     data-action="keydown.esc@window->mobile-menu#close turbo:before-cache@document->mobile-menu#close">
+     data-action="keydown.esc@window->mobile-menu#close focusin@window->mobile-menu#closeOnFocusOutside turbo:before-cache@document->mobile-menu#close">
   <button type="button" class="text-white p-1" aria-label="<%= t("open_menu") %>" aria-expanded="false" aria-controls="public-phone-menu"
           data-mobile-menu-target="button" data-action="mobile-menu#toggle">
     <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
