@@ -1,7 +1,7 @@
 <% page_title @post.title %>
 <% if @post.published? %>
   <% content_for :head do %>
-    <%= link_preview_tags(title: @post.title, url: post_url(@post), description: @post.summary,
+    <%= link_preview_tags(title: @post.title, url: @post.project? ? project_url(@post) : post_url(@post), description: @post.summary,
           image: (@post.featured_image if @post.featured_image.attached?)) %>
   <% end %>
 <% end %>

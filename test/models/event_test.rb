@@ -130,4 +130,12 @@ class EventTest < ActiveSupport::TestCase
     assert_nothing_raised { event.ensure_qr_code("https://thencf.art/events/new") }
     assert_not event.qr_code.attached?
   end
+
+  test "summary leaves out attachments and their filenames" do
+    image = ActiveStorage::Blob.create_and_upload!(io: file_fixture("sample.png").open, filename: "sample.png", content_type: "image/png")
+    event = Event.create!(title: "Test", starts_at: 1.week.from_now, user: @viewer,
+      rich_description: "<h2>Open day</h2><p>All welcome</p>#{ActionText::Attachment.from_attachable(image).to_html}")
+
+    assert_equal "Open day All welcome", event.reload.summary
+  end
 end

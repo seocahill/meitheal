@@ -7,6 +7,7 @@ class PublicPageMetadataTest < ActionDispatch::IntegrationTest
       contact_path => "Contact us", newsletter_page_path => "Newsletter", faq_path => "FAQs",
       projects_path => "Projects", calendar_path => "Bookings", funding_opportunities_path => "Funding",
       profiles_path => "Members", new_registration_path => "Join us", new_session_path => "Sign In",
+      new_password_path => "Forgot your password?",
       post_path(posts(:one)) => "Test Post One", project_path(posts(:project_one)) => "Test Project One",
       page_path("about") => "About NCF",
       funding_opportunity_path(funding_opportunities(:arts_council_grant)) => funding_opportunities(:arts_council_grant).title
@@ -79,6 +80,12 @@ class PublicPageMetadataTest < ActionDispatch::IntegrationTest
     get project_path(project)
 
     assert_preview title: "Test Project One", url: project_url(project), description: "Build a boat Launch & row it"
+  end
+
+  test "a project opened at a news address is shared at its project address" do
+    get post_path(posts(:project_one))
+
+    assert_select "meta[property='og:url'][content=?]", project_url(posts(:project_one))
   end
 
   test "static pages have a link preview from their content" do

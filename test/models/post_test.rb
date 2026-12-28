@@ -48,6 +48,14 @@ class PostTest < ActiveSupport::TestCase
     assert_equal "Open day All welcome", post.reload.summary
   end
 
+  test "summary keeps the words of separate headings, table cells and lines apart" do
+    post = posts(:one)
+    post.update!(excerpt: nil, body: "<h2>Build a <b>boat</b>, slowly</h2><p>Saturday<br>Sunday</p>" \
+      "<table><tbody><tr><th>Mon</th><td>9am</td></tr></tbody></table><ul><li>Oars</li><li>Rope</li></ul>")
+
+    assert_equal "Build a boat, slowly Saturday Sunday Mon 9am Oars Rope", post.reload.summary
+  end
+
   test "summary is short" do
     assert_equal 200, Post.new(excerpt: "word " * 100).summary.length
   end

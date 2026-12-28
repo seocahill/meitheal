@@ -153,9 +153,7 @@ class Event < ApplicationRecord
 
   # The description as short plain text, for link previews.
   def summary
-    return if rendered_description.blank?
-
-    summarize(Nokogiri::HTML.fragment(rendered_description).text)
+    description.present? ? summarize_html(rendered_description) : summarize_rich_text(rich_description)
   end
 
   private
