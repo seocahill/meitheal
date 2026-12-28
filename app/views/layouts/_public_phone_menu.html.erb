@@ -1,0 +1,35 @@
+<%# Navigation for signed-out visitors below the md breakpoint, where the top bar links are hidden. %>
+<div class="md:hidden" data-controller="mobile-menu"
+     data-action="keydown.esc@window->mobile-menu#close turbo:before-cache@document->mobile-menu#close">
+  <button type="button" class="text-white p-1" aria-label="<%= t("open_menu") %>" aria-expanded="false" aria-controls="public-phone-menu"
+          data-mobile-menu-target="button" data-action="mobile-menu#toggle">
+    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+    </svg>
+  </button>
+
+  <div id="public-phone-menu" class="hidden" data-mobile-menu-target="menu">
+    <div class="fixed inset-0 z-40 bg-black/50" data-action="click->mobile-menu#close"></div>
+
+    <div class="fixed inset-y-0 left-0 z-50 w-56 flex flex-col bg-gray-900 overflow-y-auto">
+      <div class="h-14 flex items-center justify-between px-4 flex-shrink-0 nav-gradient">
+        <%= link_to "THENCF", root_path, class: "text-white font-bold text-lg leading-none" %>
+        <button type="button" class="text-white p-1" aria-label="<%= t("close_menu") %>" data-action="mobile-menu#close">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <nav class="flex-1 p-2 space-y-0.5" aria-label="<%= t("menu") %>">
+        <%= link_to t("news"), posts_path, class: sidebar_nav_class("posts") %>
+        <%= link_to t("events"), events_path, class: sidebar_nav_class("events") %>
+        <%= link_to t("gallery"), artists_path, class: sidebar_nav_class("artists") %>
+        <%= link_to t("bookings"), calendar_path, class: sidebar_nav_class("bookings") %>
+        <%= link_to t("projects"), projects_path, class: sidebar_nav_class("projects") %>
+        <%= link_to t("newsletter"), newsletter_page_path, class: sidebar_nav_class("newsletter_subscriptions") %>
+        <%= link_to t("membership"), new_registration_path, class: sidebar_nav_class("registrations") %>
+      </nav>
+    </div>
+  </div>
+</div>
