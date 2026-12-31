@@ -23,6 +23,7 @@ class DashboardController < ApplicationController
     if @user.can_edit?
       @pending_bookings = Booking.pending.upcoming.includes(:space, :user).limit(10)
       @unpaid_past_counts = Booking.unpaid_past_counts_for(@pending_bookings.map(&:user_id))
+      @date_change_requests = Booking.with_date_change_request.includes(:space, :user).limit(10)
       @draft_events = Event.draft.includes(:user).order(updated_at: :desc).limit(10)
     end
 

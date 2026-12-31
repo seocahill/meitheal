@@ -1,0 +1,31 @@
+<div class="max-w-4xl mx-auto px-4 sm:px-6">
+  <h1 class="text-3xl font-bold text-gray-900 mb-8">Change Booking Date</h1>
+
+  <div class="card p-6">
+    <p class="font-medium text-gray-900"><%= @booking.title %></p>
+    <p class="text-sm text-gray-600 mb-6"><%= @booking.space.name %> · <%= booking_times(@booking.starts_at, @booking.ends_at) %></p>
+
+    <%= form_with model: @booking, url: booking_date_change_path(@booking), method: :post, class: "space-y-6" do |form| %>
+      <% if @booking.errors.any? %>
+        <div class="form-error">
+          <ul class="list-disc list-inside">
+            <% @booking.errors.full_messages.each do |message| %>
+              <li><%= message %></li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+
+      <div>
+        <%= form.label :requested_starts_at, "New start time", class: "form-label" %>
+        <p class="form-hint mb-2">The booking keeps its length. If the space is free it moves straight away. If something else is booked then, an editor will decide, and you keep your current date until they do.</p>
+        <%= form.datetime_local_field :requested_starts_at, class: "form-input", required: true %>
+      </div>
+
+      <div class="flex items-center justify-end gap-4 pt-4 border-t border-gray-100">
+        <%= link_to "Cancel", dashboard_path, class: "text-gray-600 hover:text-gray-900" %>
+        <%= form.submit "Change date", class: "btn-primary text-white px-6 py-2.5 rounded-xl font-medium cursor-pointer" %>
+      </div>
+    <% end %>
+  </div>
+</div>
