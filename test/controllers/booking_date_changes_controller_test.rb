@@ -198,7 +198,61 @@ class BookingDateChangesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "approving a date change emails the booker when the flag is on" do
+    Flipper.enable(:f234_booking_decision_email)
+    request_taken_date
+    sign_in_as(@editor)
+    assert_enqueued_email_with BookingMailer, :date_change_approved, args: [ @booking ] do
+      patch booking_date_change_path(@booking)
+    end
+  end
+
+  test "declining a date change emails the booker the date they asked for when the flag is on" do
+    Flipper.enable(:f234_booking_decision_email)
+    request_taken_date
+    sign_in_as(@editor)
+    assert_enqueued_email_with BookingMailer, :date_change_declined, args: [ @booking, @new_start, @new_start + 2.hours ] do
+      delete booking_date_change_path(@booking)
+    end
+  end
+
+  test "deciding a date change emails nobody when the flag is off" do
+    sign_in_as(@editor)
+    request_taken_date
+    assert_no_enqueued_emails { delete booking_date_change_path(@booking) }
+    request_taken_date
+    assert_no_enqueued_emails { patch booking_date_change_path(@booking) }
+  end
+
+  test "a booker who withdraws their request, or moves to a free date, is not emailed" do
+    Flipper.enable(:f234_booking_decision_email)
+    request_taken_date
+    sign_in_as(@viewer)
+    assert_no_enqueued_emails do
+      delete booking_date_change_path(@booking)
+      ask_for(@new_start + 1.week)
+    end
+  end
+
+  test "a date change that is blocked, or already decided, emails nobody" do
+    Flipper.enable(:f234_booking_decision_email)
+    book(@editor, "Festival", @new_start, space: spaces(:whole_building))
+    @booking.request_date_change(@new_start)
+    sign_in_as(@editor)
+    assert_no_enqueued_emails do
+      patch booking_date_change_path(@booking)
+      @booking.reload.update!(requested_starts_at: nil)
+      patch booking_date_change_path(@booking)
+      delete booking_date_change_path(@booking)
+    end
+  end
+
   private
+
+  def request_taken_date
+    book(@editor, "Life drawing", @new_start)
+    @booking.reload.request_date_change(@new_start)
+  end
 
   def ask_for(starts_at)
     post booking_date_change_path(@booking), params: { booking: { requested_starts_at: starts_at } }

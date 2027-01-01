@@ -1,0 +1,17 @@
+<h1>Booking confirmed</h1>
+
+<p>Hi <%= @booking.user.name %>,</p>
+
+<p>Your space booking is confirmed.</p>
+
+<%= render "details", booking: @booking %>
+
+<% unless @booking.paid? %>
+<p>Payment is still due for this booking.</p>
+<% end %>
+
+<p>
+  <%= link_to "View your dashboard", dashboard_url %>
+</p>
+
+<p>THENCF</p>
