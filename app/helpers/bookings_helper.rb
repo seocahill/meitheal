@@ -7,7 +7,7 @@ module BookingsHelper
 
   # Follows the booker's flag, not the viewer's, so an editor's approval honours what the booker chose.
   def moves_listings?(booking)
-    Flipper.enabled?(:f299_move_event_listing, booking.user)
+    Flipper.enabled?(:f300_move_event_listing, booking.user)
   end
 
   def listing_time(listing)

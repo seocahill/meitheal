@@ -3,7 +3,7 @@ require "test_helper"
 class BookingListingMovesTest < ActionDispatch::IntegrationTest
   setup do
     Flipper.enable(:f298_change_booking_date)
-    Flipper.enable(:f299_move_event_listing)
+    Flipper.enable(:f300_move_event_listing)
     @viewer = users(:viewer)
     @editor = users(:editor)
     @starts_at = 5.weeks.from_now.change(hour: 18)
@@ -74,7 +74,7 @@ class BookingListingMovesTest < ActionDispatch::IntegrationTest
   end
 
   test "with the flag off, the form does not ask and a submitted listing is ignored" do
-    Flipper.disable(:f299_move_event_listing)
+    Flipper.disable(:f300_move_event_listing)
     get new_booking_date_change_path(@booking)
     assert_select "input[type=radio]", count: 0
     ask_for(@new_start, @listing.id)
@@ -117,7 +117,7 @@ class BookingListingMovesTest < ActionDispatch::IntegrationTest
   test "turning the flag off before approval leaves the listing alone and out of sight" do
     Flipper.enable(:f233_member_bookings)
     request_taken_date
-    Flipper.disable(:f299_move_event_listing)
+    Flipper.disable(:f300_move_event_listing)
 
     sign_in_as(@editor)
     get calendar_path
