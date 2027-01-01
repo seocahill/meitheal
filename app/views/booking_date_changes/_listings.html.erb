@@ -1,0 +1,26 @@
+<%# Asks which of the booker's event listings that day, if any, should move with the booking. %>
+<% movable, kept = booking.listings.partition(&:date_movable?) %>
+<% if movable.any? %>
+  <fieldset>
+    <legend class="form-label">Move an event listing too?</legend>
+    <p class="form-hint mb-2">The listing moves by the same amount as the booking, and only when the booking does.</p>
+    <div class="space-y-3">
+      <% movable.each do |listing| %>
+        <label class="flex items-start gap-3 border border-gray-200 rounded-lg px-4 py-3 cursor-pointer hover:bg-gray-50">
+          <%= radio_button_tag "booking[listing_to_move_id]", listing.id, booking.listing_to_move_id == listing.id, required: true, class: "mt-1" %>
+          <span class="text-sm">
+            <span class="font-medium text-gray-900"><%= listing.title %></span>
+            <span class="block text-gray-500"><%= listing_time(listing) %><%= " · Draft" unless listing.published? %></span>
+          </span>
+        </label>
+      <% end %>
+      <label class="flex items-start gap-3 border border-gray-200 rounded-lg px-4 py-3 cursor-pointer hover:bg-gray-50">
+        <%= radio_button_tag "booking[listing_to_move_id]", "", false, required: true, class: "mt-1" %>
+        <span class="text-sm font-medium text-gray-900">Don't move a listing</span>
+      </label>
+    </div>
+  </fieldset>
+<% end %>
+<% kept.each do |listing| %>
+  <p data-kept-listing="<%= listing.id %>" class="text-sm text-amber-800">The listing “<%= listing.title %>” keeps its date (<%= listing_time(listing) %>). <%= kept_listing_reason(listing) %> <%= link_to "Contact us to change it", contact_path, class: "text-purple-600 hover:text-purple-700" %></p>
+<% end %>

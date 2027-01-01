@@ -26,7 +26,7 @@ class BookingsController < ApplicationController
     if authenticated? && Current.user.can_edit?
       @pending_bookings = Booking.pending.upcoming.includes(:space, :user).limit(10)
       @unpaid_past_counts = Booking.unpaid_past_counts_for(@pending_bookings.map(&:user_id))
-      @date_change_requests = Booking.with_date_change_request.includes(:space, :user).limit(10)
+      @date_change_requests = Booking.with_date_change_request.includes(:space, :user, :listing_to_move).limit(10)
     end
   end
 

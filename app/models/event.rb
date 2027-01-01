@@ -4,6 +4,7 @@ class Event < ApplicationRecord
 
   belongs_to :user
   has_many :tickets, dependent: :destroy
+  has_many :bookings_to_move_with, class_name: "Booking", foreign_key: :listing_to_move_id, dependent: :nullify
   has_one_attached :image
   has_one_attached :qr_code
   has_rich_text :rich_description
@@ -11,6 +12,10 @@ class Event < ApplicationRecord
   validates :title, presence: true
   validates :starts_at, presence: true
   validates :ticket_url, format: { with: /\Ahttps?:\/\/\S+\z/i, message: "must be a valid http or https URL" }, allow_blank: true
+
+  # A listing left behind by its booking is settled once someone changes its date by hand.
+  after_update -> { bookings_to_move_with.where(requested_starts_at: nil).update_all(listing_to_move_id: nil) },
+               if: :saved_change_to_starts_at?
 
   scope :published, -> { where(published: true) }
   scope :draft, -> { where(published: false) }
@@ -26,6 +31,24 @@ class Event < ApplicationRecord
   def publishable_by?(user)
     return false unless user
     user.can_edit?
+  end
+
+  # Includes unfinished orders, since their buyers may be paying now.
+  def ticket_orders?
+    tickets.where.not(status: :failed).exists?
+  end
+
+  # Ticket holders were promised the current date, and sales on another site can't be checked.
+  def date_movable?
+    !ticket_orders? && ticket_url.blank?
+  end
+
+  # Moves the listing, with its door and end times. Returns false, changing nothing, if its date
+  # has to stay.
+  def move_by(duration)
+    return false unless date_movable?
+
+    update!(starts_at: starts_at + duration, doors_at: doors_at&.+(duration), ends_at: ends_at&.+(duration))
   end
 
   def ensure_qr_code(url)

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2027_01_01_150000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_01_150613) do
   create_table "_litestream_lock", id: false, force: :cascade do |t|
     t.integer "id"
   end
@@ -140,6 +140,7 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_01_150000) do
     t.string "title", null: false
     t.datetime "updated_at", null: false
     t.integer "user_id", null: false
+    t.integer "listing_to_move_id"
     t.index ["approved_by_id"], name: "index_bookings_on_approved_by_id"
     t.index ["space_id"], name: "index_bookings_on_space_id"
     t.index ["starts_at"], name: "index_bookings_on_starts_at"
