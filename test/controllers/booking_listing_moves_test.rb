@@ -97,6 +97,25 @@ class BookingListingMovesTest < ActionDispatch::IntegrationTest
     assert_match "The listing “Opening night show” now shows", flash[:notice]
   end
 
+  test "with decision emails on, approving moves the listing and emails the booker" do
+    Flipper.enable(:f234_booking_decision_email)
+    request_taken_date
+    sign_in_as(@editor)
+    assert_enqueued_email_with(BookingMailer, :date_change_approved, args: [ @booking ]) do
+      patch booking_date_change_path(@booking)
+    end
+    assert_equal @new_start + 2.hours, @listing.reload.starts_at
+  end
+
+  test "with decision emails on, declining emails the booker and forgets the listing" do
+    Flipper.enable(:f234_booking_decision_email)
+    request_taken_date
+    sign_in_as(@editor)
+    assert_enqueued_emails(1) { delete booking_date_change_path(@booking) }
+    assert_nil @booking.reload.listing_to_move
+    assert_equal @starts_at + 2.hours, @listing.reload.starts_at
+  end
+
   test "if tickets sell before approval, the editor and the booker are told the listing stayed" do
     Flipper.enable(:f233_member_bookings)
     request_taken_date

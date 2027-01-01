@@ -1,4 +1,6 @@
 class BookingsController < ApplicationController
+  include BookingDecisionEmails
+
   allow_unauthenticated_access only: [ :calendar ]
   before_action :set_booking, only: [ :edit, :update, :destroy, :confirm, :cancel, :mark_as_paid ]
   before_action :require_editable, only: [ :edit, :update, :destroy ]
@@ -65,11 +67,13 @@ class BookingsController < ApplicationController
 
   def confirm
     @booking.update!(status: :confirmed, approved_by: Current.user, approved_at: Time.current)
+    send_booking_decision(BookingMailer.confirmed(@booking)) if @booking.saved_change_to_status?
     redirect_to calendar_path, notice: "Booking confirmed."
   end
 
   def cancel
     @booking.cancelled!
+    send_booking_decision(BookingMailer.declined(@booking)) if declined_by_editor?
     redirect_to calendar_path, notice: "Booking cancelled."
   end
 
@@ -79,6 +83,11 @@ class BookingsController < ApplicationController
   end
 
   private
+
+  # Cancelling a pending booking is an editor saying no to it, unless it is their own.
+  def declined_by_editor?
+    @booking.saved_change_to_status?(from: "pending") && @booking.user != Current.user
+  end
 
   def set_booking
     @booking = Booking.find(params[:id])

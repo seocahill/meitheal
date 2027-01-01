@@ -1,6 +1,8 @@
 # Moving a confirmed booking to another date. A free date takes effect at once; a taken one waits
 # for an editor to approve or decline. The booker can have one of their event listings move with it.
 class BookingDateChangesController < ApplicationController
+  include BookingDecisionEmails
+
   before_action :set_booking
   before_action :require_date_changeable, only: [ :new, :create ]
   before_action :require_editor, only: [ :update ]
@@ -27,6 +29,7 @@ class BookingDateChangesController < ApplicationController
     if !@booking.date_change_requested?
       redirect_to_calendar alert: "There is no date change to approve."
     elsif @booking.accept_date_change(Current.user, move_listing: moves_listings?)
+      send_booking_decision(BookingMailer.date_change_approved(@booking))
       redirect_to_calendar notice: [ "Date change approved.", listing_notice(listing) ].compact.join(" ")
     else
       redirect_to calendar_path, alert: "Date not changed: #{@booking.errors.full_messages.to_sentence}."
@@ -34,7 +37,11 @@ class BookingDateChangesController < ApplicationController
   end
 
   def destroy
+    if @booking.date_change_requested? && @booking.user != Current.user
+      declined = BookingMailer.date_change_declined(@booking, @booking.requested_starts_at, @booking.requested_ends_at)
+    end
     @booking.drop_date_change_request!
+    send_booking_decision(declined) if declined
     redirect_to_calendar notice: "Date change request removed. The booking keeps its date."
   end
 
