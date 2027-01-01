@@ -2,6 +2,7 @@ class BookingsController < ApplicationController
   allow_unauthenticated_access only: [ :calendar ]
   before_action :set_booking, only: [ :edit, :update, :destroy, :confirm, :cancel, :mark_as_paid ]
   before_action :require_editable, only: [ :edit, :update, :destroy ]
+  before_action :send_booker_to_date_change, only: [ :edit, :update ]
   before_action :require_editor, only: [ :confirm, :mark_as_paid ]
   before_action :require_cancellable, only: [ :cancel ]
   before_action :require_active_membership, only: [ :new, :create ]
@@ -23,6 +24,7 @@ class BookingsController < ApplicationController
     if authenticated? && Current.user.can_edit?
       @pending_bookings = Booking.pending.upcoming.includes(:space, :user).limit(10)
       @unpaid_past_counts = Booking.unpaid_past_counts_for(@pending_bookings.map(&:user_id))
+      @date_change_requests = Booking.with_date_change_request.includes(:space, :user).limit(10)
     end
   end
 
@@ -98,6 +100,15 @@ class BookingsController < ApplicationController
     unless @booking.editable_by?(Current.user)
       redirect_to root_path, alert: "You don't have permission to do that."
     end
+  end
+
+  # The edit form saves over a clash without asking, so the booker of a confirmed booking changes
+  # its date on a page that checks for one. Editors make that call themselves.
+  def send_booker_to_date_change
+    return if current_user_can_edit? || !@booking.confirmed?
+    return unless Flipper.enabled?(:f298_change_booking_date, Current.user)
+
+    redirect_to new_booking_date_change_path(@booking)
   end
 
   def require_cancellable
