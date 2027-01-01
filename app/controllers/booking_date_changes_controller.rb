@@ -1,5 +1,5 @@
 # Moving a confirmed booking to another date. A free date takes effect at once; a taken one waits
-# for an editor to approve or decline.
+# for an editor to approve or decline. The booker can have one of their event listings move with it.
 class BookingDateChangesController < ApplicationController
   before_action :set_booking
   before_action :require_date_changeable, only: [ :new, :create ]
@@ -11,25 +11,30 @@ class BookingDateChangesController < ApplicationController
   end
 
   def create
-    if @booking.request_date_change(params.expect(booking: [ :requested_starts_at ])[:requested_starts_at])
-      redirect_to_calendar notice: date_change_notice
+    date_change = params.expect(booking: [ :requested_starts_at, :listing_to_move_id ])
+    listing = @booking.listings.find_by(id: date_change[:listing_to_move_id]) if moves_listings?
+
+    if @booking.request_date_change(date_change[:requested_starts_at], listing: listing)
+      redirect_to_calendar notice: [ date_change_notice, listing_notice(listing) ].compact.join(" ")
     else
       render :new, status: :unprocessable_entity
     end
   end
 
   def update
+    listing = @booking.listing_to_move if moves_listings?
+
     if !@booking.date_change_requested?
       redirect_to_calendar alert: "There is no date change to approve."
-    elsif @booking.accept_date_change(Current.user)
-      redirect_to_calendar notice: "Date change approved."
+    elsif @booking.accept_date_change(Current.user, move_listing: moves_listings?)
+      redirect_to_calendar notice: [ "Date change approved.", listing_notice(listing) ].compact.join(" ")
     else
       redirect_to calendar_path, alert: "Date not changed: #{@booking.errors.full_messages.to_sentence}."
     end
   end
 
   def destroy
-    @booking.update!(requested_starts_at: nil)
+    @booking.drop_date_change_request!
     redirect_to_calendar notice: "Date change request removed. The booking keeps its date."
   end
 
@@ -60,6 +65,22 @@ class BookingDateChangesController < ApplicationController
       "Something else is booked then. An editor will decide, and your booking keeps its current date until they do."
     else
       "Booking moved to #{@booking.starts_at.strftime("%a %-d %b, %H:%M")}."
+    end
+  end
+
+  def moves_listings?
+    helpers.moves_listings?(@booking)
+  end
+
+  def listing_notice(listing)
+    return unless listing
+
+    if @booking.date_change_requested?
+      "Your event listing waits too."
+    elsif @booking.listing_left_behind?
+      helpers.left_behind_listing_message(listing)
+    else
+      "The listing “#{listing.title}” now shows #{helpers.listing_time(listing.reload)}."
     end
   end
 end

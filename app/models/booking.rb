@@ -2,6 +2,9 @@ class Booking < ApplicationRecord
   belongs_to :space
   belongs_to :user
   belongs_to :approved_by, class_name: "User", optional: true
+  # The event listing the booker wants moved with the booking. Cleared once the listing has moved,
+  # so a listing still here after the booking moves has been left on its old date.
+  belongs_to :listing_to_move, class_name: "Event", optional: true
   has_many :payments, dependent: :nullify
 
   # Virtual attributes for agreement checkboxes
@@ -138,16 +141,21 @@ class Booking < ApplicationRecord
     confirmed? && starts_at.future? && editable_by?(user)
   end
 
-  # Moves a confirmed booking to a new start, keeping its length. If anything else is booked
-  # then, the booking keeps its date and the new one is recorded for an editor to decide.
-  # Returns false, with errors, if the new start is missing or past.
-  def request_date_change(new_starts_at)
+  # The booker's own event listings on the days of the booking. Nothing ties a listing to a
+  # booking, so the booker says which one, if any, belongs to it.
+  def listings
+    user.events.where(starts_at: starts_at.beginning_of_day..ends_at.end_of_day).order(:starts_at)
+  end
+
+  # Moves a confirmed booking to a new start, keeping its length, and the given listing with it.
+  # If anything else is booked then, both keep their dates and the new one is recorded for an
+  # editor to decide. Returns false, with errors, if the new start is missing or past.
+  def request_date_change(new_starts_at, listing: nil)
     transaction do
-      self.requested_starts_at = new_starts_at
+      assign_attributes(requested_starts_at: new_starts_at, listing_to_move: listing)
       next false unless valid?(:date_change)
 
-      move_to_requested_date if requested_date_clashes.none?
-      save
+      requested_date_clashes.none? ? move_to_requested_date(move_listing: true) : save
     end
   end
 
@@ -166,15 +174,34 @@ class Booking < ApplicationRecord
 
   # An editor's yes to the requested date. Like confirming, it allows a clash in the same space
   # but not in a linked one: that returns false, with errors.
-  def accept_date_change(editor)
-    move_to_requested_date
-    update(approved_by: editor, approved_at: Time.current)
+  def accept_date_change(editor, move_listing: false)
+    transaction do
+      assign_attributes(approved_by: editor, approved_at: Time.current)
+      move_to_requested_date(move_listing: move_listing)
+    end
+  end
+
+  def drop_date_change_request!
+    update!(requested_starts_at: nil, listing_to_move: nil)
+  end
+
+  # Whether the booking has moved but the listing the booker wanted moved with it has not.
+  def listing_left_behind?
+    listing_to_move.present? && requested_starts_at.nil?
   end
 
   private
 
-  def move_to_requested_date
+  # A chosen listing that is no longer among the booker's listings on the booked days was moved
+  # or handed over by hand in the meantime, so there is nothing left to do for it.
+  def move_to_requested_date(move_listing:)
+    moved_by = requested_starts_at - starts_at
+    listing = listings.find_by(id: listing_to_move_id)
     assign_attributes(starts_at: requested_starts_at, ends_at: requested_ends_at, requested_starts_at: nil)
+    return false unless save
+
+    update!(listing_to_move: nil) if move_listing && (listing.nil? || listing.move_by(moved_by))
+    true
   end
 
   def bookings_overlapping(from, to, space_ids:)

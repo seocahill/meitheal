@@ -12,6 +12,13 @@
             <p class="text-sm text-gray-500"><%= booking.space.name %></p>
             <p class="text-sm text-gray-500">From <%= booking_times(booking.starts_at, booking.ends_at) %></p>
             <p class="text-sm text-gray-500">To <%= booking_times(booking.requested_starts_at, booking.requested_ends_at) %></p>
+            <% if booking.listing_to_move && moves_listings?(booking) %>
+              <% if booking.listing_to_move.date_movable? %>
+                <p class="text-sm text-gray-500">Also moves the listing “<%= booking.listing_to_move.title %>” (<%= listing_time(booking.listing_to_move) %>)</p>
+              <% else %>
+                <p class="text-sm text-amber-800">The listing “<%= booking.listing_to_move.title %>” keeps its date (<%= listing_time(booking.listing_to_move) %>). <%= kept_listing_reason(booking.listing_to_move) %></p>
+              <% end %>
+            <% end %>
             <% clashes.each do |clash| %>
               <p class="text-sm text-amber-800">Clashes with <%= clash.title %> (<%= clash.status %>), <%= clash.space.name %>, <%= booking_times(clash.starts_at, clash.ends_at) %></p>
             <% end %>

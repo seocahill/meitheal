@@ -26,6 +26,9 @@
         <% if booking.date_change_requested? %>
           <p class="text-xs text-amber-700">Asked to move to <%= booking_times(booking.requested_starts_at, booking.requested_ends_at) %>. Waiting for an editor.</p>
         <% end %>
+        <% if booking.listing_left_behind? && moves_listings?(booking) %>
+          <p class="text-xs text-amber-700"><%= left_behind_listing_message(booking.listing_to_move) %></p>
+        <% end %>
         <div class="flex flex-wrap items-center gap-x-4">
           <% if booking.pending? %>
             <%= link_to "Change", edit_booking_path(booking), class: "inline-flex items-center min-h-6 text-xs text-purple-600 hover:text-purple-700" %>
