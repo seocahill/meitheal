@@ -43,7 +43,9 @@ gem "kamal", require: false
 gem "thruster", require: false
 
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
-gem "image_processing", "~> 1.2"
+gem "image_processing", "~> 2.2"
+# Active Storage processes variants with libvips; image_processing does not depend on it
+gem "ruby-vips", "~> 2.3", require: false
 
 # AWS SDK for S3 storage [https://github.com/aws/aws-sdk-ruby]
 gem "aws-sdk-s3", require: false
@@ -104,7 +106,7 @@ gem "mission_control-jobs", "~> 1.3"
 
 # Feature flags: new member-visible work ships dark and is switched on per group
 gem "flipper", "~> 1.5"
-gem "flipper-active_record", "~> 1.4"
+gem "flipper-active_record", "~> 1.5"
 gem "flipper-ui", "~> 1.5"
 
 gem "webmock", "~> 3.42", group: :test
