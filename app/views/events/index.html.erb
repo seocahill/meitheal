@@ -13,11 +13,11 @@
     <p class="text-gray-500"><%= t("no_events") %></p>
   <% else %>
     <div class="space-y-12">
-      <% @events.each do |event| %>
+      <% @events.each_with_index do |event, index| %>
         <article>
           <% if event.image.attached? %>
             <%= link_to event do %>
-              <%= image_tag event.image, alt: event.title, class: "w-full aspect-[16/9] object-cover mb-4" %>
+              <%= sized_image_tag event.image, :display, alt: event.title, class: "w-full aspect-[16/9] object-cover mb-4", loading: ("lazy" if index.positive?) %>
             <% end %>
           <% end %>
 

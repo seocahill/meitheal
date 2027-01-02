@@ -18,7 +18,9 @@
             <div class="relative group overflow-hidden rounded-lg">
               <% if profile.avatar.attached? %>
                 <%= link_to profile.website.presence || "#", target: "_blank", rel: "noopener" do %>
-                  <%= image_tag profile.avatar, alt: profile.name, class: "h-auto max-w-full rounded-lg hover:opacity-90 transition-opacity" %>
+                  <%# The uploaded dimensions reserve the picture's shape, so later ones start off screen and can wait %>
+                  <%= sized_image_tag profile.avatar, :gallery, alt: profile.name, width: profile.avatar.metadata["width"], height: profile.avatar.metadata["height"],
+                        class: "h-auto max-w-full rounded-lg hover:opacity-90 transition-opacity", loading: ("lazy" unless profile == @profiles.first) %>
                 <% end %>
               <% else %>
                 <div class="bg-gradient-to-br from-purple-400 to-pink-400 aspect-square rounded-lg flex items-center justify-center">

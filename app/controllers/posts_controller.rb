@@ -7,7 +7,7 @@ class PostsController < ApplicationController
   before_action :require_publishable, only: [ :publish, :unpublish ]
 
   def index
-    @pagy, @posts = pagy(Post.news.published.recent, items: 10)
+    @pagy, @posts = pagy(Post.news.published.recent.with_attached_featured_image, items: 10)
   end
 
   def show

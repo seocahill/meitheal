@@ -16,7 +16,7 @@
     <h1 class="text-3xl font-bold mb-6"><%= @event.title %></h1>
 
     <% if @event.image.attached? %>
-      <%= image_tag @event.image, alt: @event.title, class: "w-full mb-8 not-prose" %>
+      <%= sized_image_tag @event.image, :display, alt: @event.title, class: "w-full mb-8 not-prose" %>
     <% end %>
 
     <p class="font-semibold text-gray-800">

@@ -19,6 +19,13 @@ class PublicPageMetadataTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the upcoming-first events page has its own title" do
+    Flipper.enable(:f269_events_upcoming_first)
+    get events_path
+
+    assert_select "head title", { count: 1, text: "Events | THENCF" }
+  end
+
   test "titles escape markup once" do
     posts(:one).update!(title: "Tea & <b>cake</b>")
     get post_path(posts(:one))

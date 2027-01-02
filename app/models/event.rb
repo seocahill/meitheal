@@ -5,7 +5,10 @@ class Event < ApplicationRecord
 
   belongs_to :user
   has_many :tickets, dependent: :destroy
-  has_one_attached :image
+  has_one_attached :image do |image|
+    # Twice the 640px column it is shown in, for high-density screens
+    image.variant :display, resize_to_limit: [ 1280, nil ]
+  end
   has_one_attached :qr_code
   has_rich_text :rich_description
 

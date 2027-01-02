@@ -6,7 +6,7 @@ class ProfilesController < ApplicationController
   def index
     @total_member_count = Profile.count
     @visible_member_count = Profile.visible.count
-    @profiles = Profile.visible.with_content
+    @profiles = Profile.visible.with_content.with_attached_avatar
 
     if params[:skill].present?
       @profiles = @profiles.with_skill(params[:skill])

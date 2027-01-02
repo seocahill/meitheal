@@ -1,7 +1,13 @@
 class Profile < ApplicationRecord
   belongs_to :user
-  has_one_attached :avatar
-  has_many_attached :portfolio_images
+  # Each size is about twice the largest it is shown at, for high-density screens
+  has_one_attached :avatar do |image|
+    image.variant :thumb, resize_to_limit: [ 400, 400 ]
+    image.variant :gallery, resize_to_limit: [ 1000, nil ]
+  end
+  has_many_attached :portfolio_images do |image|
+    image.variant :tile, resize_to_limit: [ 800, 800 ]
+  end
 
   validates :user_id, uniqueness: true
   validates :name, presence: true
