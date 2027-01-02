@@ -71,6 +71,8 @@ ga:
 
   # Events
   no_events: "Níl aon imeachtaí fós."
+  past_events: "Imeachtaí roimhe seo"
+  no_upcoming_events: "Níl aon rud ag teacht aníos fós."
   sold_out: "Díolta amach"
   online_sales_closed: "Díolachán ar líne dúnta"
   on_sale_from: "Ar díol ó"

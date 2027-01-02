@@ -15,6 +15,7 @@ class Event < ApplicationRecord
   scope :published, -> { where(published: true) }
   scope :draft, -> { where(published: false) }
   scope :upcoming, -> { where("starts_at > ?", Time.current).order(:starts_at) }
+  scope :past, -> { where(starts_at: ..Time.current).order(starts_at: :desc) }
 
   # The event creator or any editor/owner can edit this event
   def editable_by?(user)
