@@ -65,8 +65,9 @@ class PublicImageSizesTest < ActionDispatch::IntegrationTest
   test "pictures that can't be resized faithfully are shown as uploaded" do
     svg = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>'
     gif = Vips::Image.black(10, 10).write_to_buffer(".gif")
+    webp = Vips::Image.black(10, 10, bands: 3).write_to_buffer(".webp")
 
-    { "logo.svg" => [ svg, "image/svg+xml" ], "moving.gif" => [ gif, "image/gif" ] }.each do |filename, (content, type)|
+    { "logo.svg" => [ svg, "image/svg+xml" ], "moving.gif" => [ gif, "image/gif" ], "moving.webp" => [ webp, "image/webp" ] }.each do |filename, (content, type)|
       @post.featured_image.attach(io: StringIO.new(content), filename: filename, content_type: type)
       assert_equal type, @post.featured_image.content_type
 
@@ -90,6 +91,12 @@ class PublicImageSizesTest < ActionDispatch::IntegrationTest
 
     Flipper.enable(:f269_events_upcoming_first)
     assert_first_image_eager events_path
+  end
+
+  test "portfolio pictures after the first load only when scrolled to" do
+    2.times { @profile.portfolio_images.attach(photo) }
+
+    assert_first_image_eager profile_path(@profile)
   end
 
   test "gallery pictures reserve their shape so later ones stay off screen" do

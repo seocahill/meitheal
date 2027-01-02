@@ -57,8 +57,8 @@
       <div class="mb-8">
         <h2 class="text-xl font-bold mb-4">Portfolio</h2>
         <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
-          <% @profile.portfolio_images.each do |image| %>
-            <%= sized_image_tag image, :tile, class: "w-full h-48 object-cover rounded-lg" %>
+          <% @profile.portfolio_images.each_with_index do |image, index| %>
+            <%= sized_image_tag image, :tile, class: "w-full h-48 object-cover rounded-lg", loading: ("lazy" if index.positive?) %>
           <% end %>
         </div>
       </div>
