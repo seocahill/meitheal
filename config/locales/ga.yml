@@ -27,6 +27,9 @@ ga:
   funding: "Maoiniú"
   privacy: "Príobháideacht"
   switch_language: "English"
+  menu: "Roghchlár"
+  open_menu: "Oscail an roghchlár"
+  close_menu: "Dún an roghchlár"
 
   # Auth
   sign_in: "Logáil isteach"
