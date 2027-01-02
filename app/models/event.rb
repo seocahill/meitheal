@@ -18,6 +18,10 @@ class Event < ApplicationRecord
   scope :upcoming, -> { where("starts_at > ?", Time.current).order(:starts_at) }
   scope :past, -> { where(starts_at: ..Time.current).order(starts_at: :desc) }
 
+  def venue?
+    venue_name.present? || venue_address.present?
+  end
+
   # The event creator or any editor/owner can edit this event
   def editable_by?(user)
     return false unless user

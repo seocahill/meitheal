@@ -69,6 +69,12 @@ class EventTest < ActiveSupport::TestCase
     assert future2_index < future1_index, "Earlier event should appear before later event"
   end
 
+  test "venue? is true when the event has a venue name or address" do
+    assert_not Event.new.venue?
+    assert Event.new(venue_name: "The Back Room").venue?
+    assert Event.new(venue_address: "1 Main Street, Ballina").venue?
+  end
+
   test "scope past returns events that have started, newest first" do
     older = Event.create!(title: "Older", starts_at: 3.weeks.ago, user: @viewer)
     recent = Event.create!(title: "Recent", starts_at: 2.days.ago, user: @viewer)
