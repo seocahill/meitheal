@@ -52,6 +52,12 @@ class FundingOpportunitiesController < ApplicationController
   end
 
   def destroy
+    # Deleting would cascade to other members' proposals and their documents
+    if Flipper.enabled?(:f281_keep_opportunities_with_proposals, Current.user) && @funding_opportunity.proposals.exists?
+      redirect_to @funding_opportunity, alert: "This opportunity has proposals, so it can't be deleted."
+      return
+    end
+
     @funding_opportunity.destroy
     redirect_to funding_opportunities_path, notice: "Funding opportunity deleted."
   end

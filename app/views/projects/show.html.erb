@@ -1,3 +1,10 @@
+<% page_title @post.title %>
+<% if @post.published? %>
+  <% content_for :head do %>
+    <%= link_preview_tags(title: @post.title, url: project_url(@post), description: @post.summary,
+          image: (@post.featured_image if @post.featured_image.attached?)) %>
+  <% end %>
+<% end %>
 <div class="max-w-2xl mx-auto px-4 py-8">
   <% unless @post.published? %>
     <div class="bg-yellow-100 border border-yellow-400 text-yellow-800 px-4 py-3 rounded mb-6">

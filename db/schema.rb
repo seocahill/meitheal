@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_01_150000) do
   create_table "_litestream_lock", id: false, force: :cascade do |t|
     t.integer "id"
   end
@@ -133,6 +133,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
     t.text "description"
     t.datetime "ends_at", null: false
     t.boolean "paid", default: false, null: false
+    t.datetime "requested_starts_at"
     t.integer "space_id", null: false
     t.datetime "starts_at", null: false
     t.integer "status", default: 0, null: false

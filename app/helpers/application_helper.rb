@@ -23,11 +23,17 @@ module ApplicationHelper
     "sidebar-nav-link#{" sidebar-nav-active" if active}"
   end
 
-  # Open Graph and Twitter card tags so chat apps and social networks can
+  # Names the page in browser tabs, search results and screen readers.
+  def page_title(name)
+    content_for :title, "#{name} | THENCF"
+  end
+
+  # Description, Open Graph and Twitter card tags so chat apps and social networks can
   # unfurl a shared link. The image must be an absolute URL because crawlers
   # fetch it without our host context; it is sized to the 1200x630 cards
-  # these apps display.
+  # these apps display, and left out if it can't be resized (such as SVG).
   def link_preview_tags(title:, url:, description: nil, image: nil)
+    image = nil unless image&.variable?
     tags = [
       tag.meta(property: "og:site_name", content: "THENCF"),
       tag.meta(property: "og:type", content: "website"),
@@ -35,7 +41,10 @@ module ApplicationHelper
       tag.meta(property: "og:url", content: url),
       tag.meta(name: "twitter:card", content: image ? "summary_large_image" : "summary")
     ]
-    tags << tag.meta(property: "og:description", content: description) if description.present?
+    if description.present?
+      tags << tag.meta(name: "description", content: description)
+      tags << tag.meta(property: "og:description", content: description)
+    end
     tags << tag.meta(property: "og:image", content: polymorphic_url(image.variant(resize_to_limit: [ 1200, 630 ]))) if image
     safe_join(tags, "\n")
   end

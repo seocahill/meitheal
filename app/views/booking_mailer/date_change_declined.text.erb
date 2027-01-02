@@ -1,0 +1,10 @@
+Date change declined
+
+Hi <%= @booking.user.name %>,
+
+Your request to move your booking to <%= booking_times(@requested_starts_at, @requested_ends_at) %> was declined. Your booking keeps its current date:
+
+<%= render "details", booking: @booking %>
+Contact us if you have a question: <%= contact_url %>
+
+THENCF
