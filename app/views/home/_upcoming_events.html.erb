@@ -1,0 +1,19 @@
+<div class="bg-black/30 backdrop-blur-sm rounded-2xl p-6 max-w-md">
+  <h2 class="text-white font-bold text-xl mb-4"><%= t("upcoming") %></h2>
+  <div class="space-y-4">
+    <% @upcoming_events.each do |event| %>
+      <%= link_to event_path(event), class: "block group" do %>
+        <p class="text-white font-medium group-hover:text-pink-200 transition-colors">
+          <%= event.title %>
+        </p>
+        <p class="text-white/60 text-sm">
+          <%= event.starts_at.strftime("%d %b") %>
+          <% if event.venue_name.present? %>
+            &middot; <%= event.venue_name %>
+          <% end %>
+        </p>
+      <% end %>
+    <% end %>
+  </div>
+  <%= link_to t("view_all_events"), events_path, class: "inline-block mt-4 text-white/80 hover:text-white text-sm" %>
+</div>

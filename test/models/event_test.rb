@@ -69,6 +69,22 @@ class EventTest < ActiveSupport::TestCase
     assert future2_index < future1_index, "Earlier event should appear before later event"
   end
 
+  test "venue? is true when the event has a venue name or address" do
+    assert_not Event.new.venue?
+    assert Event.new(venue_name: "The Back Room").venue?
+    assert Event.new(venue_address: "1 Main Street, Ballina").venue?
+  end
+
+  test "scope past returns events that have started, newest first" do
+    older = Event.create!(title: "Older", starts_at: 3.weeks.ago, user: @viewer)
+    recent = Event.create!(title: "Recent", starts_at: 2.days.ago, user: @viewer)
+    future = Event.create!(title: "Future", starts_at: 2.days.from_now, user: @viewer)
+
+    past = Event.past.to_a
+    assert_not_includes past, future
+    assert past.index(recent) < past.index(older), "More recent event should appear first"
+  end
+
   test "editable_by? returns true for event owner" do
     event = Event.new(user: @viewer)
     assert event.editable_by?(@viewer)
@@ -115,6 +131,18 @@ class EventTest < ActiveSupport::TestCase
     assert_equal "image/png", event.qr_code.content_type
   end
 
+  test "event images can be analysed and resized for link previews" do
+    event = Event.create!(title: "Test", starts_at: 1.week.from_now, user: @viewer)
+    event.image.attach(io: file_fixture("sample.png").open, filename: "sample.png", content_type: "image/png")
+
+    event.image.blob.analyze
+    variant = event.image.variant(resize_to_limit: [ 1200, 630 ]).processed
+
+    assert_equal 1, event.image.blob.metadata[:width]
+    assert variant.image.attached?
+    assert_equal "image/png", variant.image.content_type
+  end
+
   test "ensure_qr_code does not overwrite an existing attachment" do
     event = Event.create!(title: "Test", starts_at: 1.week.from_now, user: @viewer)
     event.ensure_qr_code("https://thencf.art/events/#{event.id}")
@@ -129,5 +157,13 @@ class EventTest < ActiveSupport::TestCase
     event = Event.new(title: "Test", starts_at: 1.week.from_now, user: @viewer)
     assert_nothing_raised { event.ensure_qr_code("https://thencf.art/events/new") }
     assert_not event.qr_code.attached?
+  end
+
+  test "summary leaves out attachments and their filenames" do
+    image = ActiveStorage::Blob.create_and_upload!(io: file_fixture("sample.png").open, filename: "sample.png", content_type: "image/png")
+    event = Event.create!(title: "Test", starts_at: 1.week.from_now, user: @viewer,
+      rich_description: "<h2>Open day</h2><p>All welcome</p>#{ActionText::Attachment.from_attachable(image).to_html}")
+
+    assert_equal "Open day All welcome", event.reload.summary
   end
 end

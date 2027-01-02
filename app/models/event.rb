@@ -1,6 +1,7 @@
 class Event < ApplicationRecord
+  include Summarizable
+
   BOX_OFFICE_CLOSES_BEFORE_START = 30.minutes
-  SUMMARY_LENGTH = 200
 
   belongs_to :user
   has_many :tickets, dependent: :destroy
@@ -15,6 +16,11 @@ class Event < ApplicationRecord
   scope :published, -> { where(published: true) }
   scope :draft, -> { where(published: false) }
   scope :upcoming, -> { where("starts_at > ?", Time.current).order(:starts_at) }
+  scope :past, -> { where(starts_at: ..Time.current).order(starts_at: :desc) }
+
+  def venue?
+    venue_name.present? || venue_address.present?
+  end
 
   # The event creator or any editor/owner can edit this event
   def editable_by?(user)
@@ -152,9 +158,7 @@ class Event < ApplicationRecord
 
   # The description as short plain text, for link previews.
   def summary
-    return if rendered_description.blank?
-
-    Nokogiri::HTML.fragment(rendered_description).text.squish.truncate(SUMMARY_LENGTH)
+    description.present? ? summarize_html(rendered_description) : summarize_rich_text(rich_description)
   end
 
   private

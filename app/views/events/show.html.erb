@@ -1,9 +1,10 @@
-<% content_for :title, "#{@event.title} | THENCF" %>
-<% content_for :head do %>
-  <%= link_preview_tags(title: @event.title, url: event_url(@event), description: @event.summary,
-        image: (@event.image if @event.image.attached?)) %>
+<% page_title @event.title %>
+<% if @event.published? %>
+  <% content_for :head do %>
+    <%= link_preview_tags(title: @event.title, url: event_url(@event), description: @event.summary,
+          image: (@event.image if @event.image.attached?)) %>
+  <% end %>
 <% end %>
-
 <div class="max-w-2xl mx-auto px-4 py-8">
   <% unless @event.published? %>
     <div class="bg-yellow-100 border border-yellow-400 text-yellow-800 px-4 py-3 rounded mb-6">
@@ -27,6 +28,17 @@
         / Start: <%= @event.starts_at.strftime("%-l:%M%P") %>
       <% end %>
     </p>
+
+    <% if Flipper.enabled?(:f271_event_venue, Current.user) && @event.venue? %>
+      <p id="event-venue" class="text-gray-800">
+        <% if @event.venue_name.present? %>
+          <span class="block font-semibold"><%= @event.venue_name %></span>
+        <% end %>
+        <% if @event.venue_address.present? %>
+          <%= link_to @event.venue_address, venue_map_url(@event.venue_address), target: "_blank", rel: "noopener" %>
+        <% end %>
+      </p>
+    <% end %>
 
     <% if @event.description.present? || @event.rich_description.present? %>
       <div class="mt-6">

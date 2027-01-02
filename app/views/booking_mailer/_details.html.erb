@@ -1,0 +1,14 @@
+<table>
+  <tr>
+    <td><strong>Booking</strong></td>
+    <td><%= booking.title %></td>
+  </tr>
+  <tr>
+    <td><strong>Space</strong></td>
+    <td><%= booking.space.name %></td>
+  </tr>
+  <tr>
+    <td><strong>Date</strong></td>
+    <td><%= booking_times(booking.starts_at, booking.ends_at) %></td>
+  </tr>
+</table>

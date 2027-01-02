@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="<%= I18n.locale %>">
   <head>
     <title><%= content_for(:title) || "THENCF - North Connacht Cultural Co-op" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -20,7 +20,15 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body class="homepage-bg min-h-screen font-display" style="background-image: url('<%= asset_path('riders-on-savoy.gif') %>')">
-    <%= yield %>
-  </body>
+  <% if @light_background %>
+    <body class="homepage-bg relative min-h-screen font-display" style="background-image: url('<%= asset_path('riders-on-savoy.jpg') %>')"
+          data-controller="background-video" data-background-video-pause-label-value="<%= t("pause_background") %>" data-background-video-play-label-value="<%= t("play_background") %>">
+      <%= render "layouts/homepage_video" %>
+      <%= yield %>
+    </body>
+  <% else %>
+    <body class="homepage-bg min-h-screen font-display" style="background-image: url('<%= asset_path('riders-on-savoy.gif') %>')">
+      <%= yield %>
+    </body>
+  <% end %>
 </html>
