@@ -1,0 +1,13 @@
+<h1>Date change approved</h1>
+
+<p>Hi <%= @booking.user.name %>,</p>
+
+<p>Your date change was approved and your booking has moved. Here are the new details:</p>
+
+<%= render "details", booking: @booking %>
+
+<p>
+  <%= link_to "View your dashboard", dashboard_url %>
+</p>
+
+<p>THENCF</p>

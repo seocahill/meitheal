@@ -1,0 +1,10 @@
+Date change approved
+
+Hi <%= @booking.user.name %>,
+
+Your date change was approved and your booking has moved. Here are the new details:
+
+<%= render "details", booking: @booking %>
+View your dashboard: <%= dashboard_url %>
+
+THENCF

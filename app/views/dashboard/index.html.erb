@@ -53,6 +53,8 @@
         Editorial Actions
       </h2>
 
+      <%= render "booking_date_changes/requests", requests: @date_change_requests %>
+
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         <!-- Pending Bookings -->
         <div class="card p-5" data-pending-bookings>
