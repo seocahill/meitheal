@@ -50,6 +50,9 @@
       <% end %>
 
       <%= link_to t("switch_language"), switch_locale_path_for_other_language, class: "inline-block text-white/60 hover:text-white text-sm mt-4" %>
+      <% if @light_background %>
+        <button type="button" hidden class="block mt-4 menu-highlight text-white font-bold text-sm cursor-pointer" data-background-video-target="button" data-action="background-video#toggle"><%= t("pause_background") %></button>
+      <% end %>
 
       <p class="text-white/60 text-sm mt-4">
         Ballina, Co. Mayo, Ireland

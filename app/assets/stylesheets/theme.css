@@ -360,6 +360,16 @@ select.form-input {
   background-size: cover;
 }
 
+/* Covers the page behind the content, over the still image on .homepage-bg */
+.homepage-video {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .menu-highlight {
   background: rgba(59, 130, 246, 0.7);
   padding: 0.1em 0.3em;

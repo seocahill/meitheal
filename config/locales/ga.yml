@@ -58,6 +58,8 @@ ga:
   # Home page
   upcoming: "Ag teacht aníos"
   view_all_events: "Féach ar gach imeacht →"
+  pause_background: "Cuir an cúlra ar sos"
+  play_background: "Seinn an cúlra"
 
   # Footer
   org_tagline: "THENCF · Comhoibríocht Chultúrtha an Tuaiscirt · Béal Átha an Fheadha, Co. Mhaigh Eo"
