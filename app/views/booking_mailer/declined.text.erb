@@ -1,0 +1,11 @@
+Booking declined
+
+Hi <%= @booking.user.name %>,
+
+Your space booking request was declined.
+
+<%= render "details", booking: @booking %>
+See the calendar to look for another date: <%= calendar_url %>
+Contact us if you have a question: <%= contact_url %>
+
+THENCF
