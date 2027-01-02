@@ -1,4 +1,6 @@
 class Post < ApplicationRecord
+  include Summarizable
+
   belongs_to :user
   has_rich_text :body
   has_one_attached :featured_image
@@ -30,6 +32,11 @@ class Post < ApplicationRecord
   def publishable_by?(user)
     return false unless user
     user.can_edit?
+  end
+
+  # The excerpt, or else the start of the body, for link previews.
+  def summary
+    summarize(excerpt) || summarize_rich_text(body)
   end
 
   private
