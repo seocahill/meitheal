@@ -256,6 +256,65 @@ class BookingsControllerTest < ActionDispatch::IntegrationTest
     assert pending_booking.cancelled?
   end
 
+  # Decision emails
+  test "confirming a pending booking emails the booker when the flag is on" do
+    Flipper.enable(:f234_booking_decision_email)
+    sign_in_as(@editor)
+    booking = bookings(:pending_booking)
+    assert_enqueued_email_with BookingMailer, :confirmed, args: [ booking ] do
+      patch confirm_booking_path(booking)
+    end
+  end
+
+  test "declining a pending booking emails the booker when the flag is on" do
+    Flipper.enable(:f234_booking_decision_email)
+    sign_in_as(@editor)
+    booking = bookings(:pending_booking)
+    assert_enqueued_email_with BookingMailer, :declined, args: [ booking ] do
+      patch cancel_booking_path(booking)
+    end
+  end
+
+  test "confirming or declining emails nobody when the flag is off" do
+    sign_in_as(@editor)
+    booking = bookings(:pending_booking)
+    assert_no_enqueued_emails do
+      patch confirm_booking_path(booking)
+      booking.reload.pending!
+      patch cancel_booking_path(booking)
+    end
+  end
+
+  test "the flag is checked for the booker, not the editor" do
+    sign_in_as(@editor)
+    booking = bookings(:pending_booking)
+
+    Flipper.enable_actor(:f234_booking_decision_email, @editor)
+    assert_no_enqueued_emails { patch confirm_booking_path(booking) }
+
+    booking.reload.pending!
+    Flipper.enable_actor(:f234_booking_decision_email, @viewer)
+    assert_enqueued_emails(1) { patch confirm_booking_path(booking) }
+  end
+
+  test "a booker who cancels their own pending booking is not emailed" do
+    Flipper.enable(:f234_booking_decision_email)
+    sign_in_as(@viewer)
+    assert_no_enqueued_emails { patch cancel_booking_path(bookings(:pending_booking)) }
+  end
+
+  test "cancelling a confirmed booking, or repeating a decision, emails nobody" do
+    Flipper.enable(:f234_booking_decision_email)
+    sign_in_as(@editor)
+    booking = bookings(:pending_booking)
+    booking.confirmed!
+    assert_no_enqueued_emails do
+      patch confirm_booking_path(booking)
+      patch cancel_booking_path(booking)
+      patch cancel_booking_path(booking)
+    end
+  end
+
   test "calendar hides edit and cancel buttons from non-admin users" do
     # Create a confirmed booking owned by the viewer — they should NOT see Edit/Cancel
     viewer_booking = Booking.create!(

@@ -159,6 +159,7 @@ class MembershipTest < ActiveSupport::TestCase
 
   # Recording payment
   test "record_payment! renews a lapsed membership to the end of this year and logs the payment" do
+    travel_to Date.new(2026, 6, 15) # on 31 December a payment covers the next year instead
     membership = membership_with(type: :full, expires_on: 1.month.ago.to_date)
 
     assert_difference "membership.payments.count", 1 do
@@ -176,6 +177,7 @@ class MembershipTest < ActiveSupport::TestCase
   end
 
   test "record_payment! on an unpaid membership renews to the end of this year" do
+    travel_to Date.new(2026, 6, 15) # on 31 December a payment covers the next year instead
     membership = membership_with(type: :concession, expires_on: nil)
     membership.record_payment!(payment_method: :bank_transfer)
     assert_equal Date.current.end_of_year, membership.reload.expires_on
@@ -197,6 +199,7 @@ class MembershipTest < ActiveSupport::TestCase
   end
 
   test "renew! moves a fee-paying membership to the end of the calendar year" do
+    travel_to Date.new(2026, 6, 15) # on 31 December a payment covers the next year instead
     membership = membership_with(type: :full, expires_on: nil)
     membership.renew!
     assert_equal Date.current.end_of_year, membership.reload.expires_on
@@ -217,6 +220,7 @@ class MembershipTest < ActiveSupport::TestCase
   end
 
   test "record_payment! keeps the date the money arrived and a reference, and still renews from today" do
+    travel_to Date.new(2026, 6, 15) # on 31 December a payment covers the next year instead
     membership = membership_with(type: :full, expires_on: nil)
     membership.record_payment!(payment_method: :bank_transfer, paid_on: 3.days.ago.to_date, notes: "REF 123")
 

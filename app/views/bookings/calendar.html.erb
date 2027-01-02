@@ -70,6 +70,10 @@
     <% end %>
   <% end %>
 
+  <% if authenticated? && current_user_can_edit? %>
+    <%= render "booking_date_changes/requests", requests: @date_change_requests %>
+  <% end %>
+
   <!-- Month Navigation -->
   <div class="flex justify-between items-center mb-6">
     <%= link_to "← Previous", calendar_path(month: (@month - 1.month).strftime("%Y-%m")), class: "text-pink-600 hover:text-pink-800" %>
