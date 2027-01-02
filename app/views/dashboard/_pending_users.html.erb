@@ -1,0 +1,32 @@
+<!-- Pending Users -->
+<div class="card p-5" data-pending-users>
+  <div class="flex items-center justify-between mb-4">
+    <h3 class="font-semibold text-gray-900">Pending Users</h3>
+    <% if @pending_users.any? %>
+      <span class="bg-amber-100 text-amber-700 text-xs font-medium px-2 py-1 rounded-full" data-pending-count><%= @pending_users_count %></span>
+    <% end %>
+  </div>
+  <% if @pending_users.any? %>
+    <ul class="space-y-2 mb-4">
+      <% @pending_users.each do |user| %>
+        <li class="flex items-center justify-between text-sm">
+          <div class="truncate">
+            <span class="text-gray-700"><%= user.profile&.name || user.email_address %></span>
+            <% if @work_queue %>
+              <span class="text-gray-500 text-xs block">Signed up <%= user.created_at.strftime("%b %d, %Y") %></span>
+            <% end %>
+          </div>
+          <%= button_to "Approve", approve_admin_user_path(user), method: :post, class: "text-green-600 hover:text-green-800 text-xs font-medium" %>
+        </li>
+      <% end %>
+    </ul>
+    <%= render "showing_count", shown: @pending_users.size, total: @pending_users_count, path: admin_users_path(approved: "pending") %>
+  <% else %>
+    <p class="text-sm text-gray-500">No pending approvals</p>
+  <% end %>
+  <% if @work_queue %>
+    <%= link_to "View all pending sign-ups →", admin_users_path(approved: "pending"), class: "text-sm text-purple-600 hover:text-purple-700" %>
+  <% else %>
+    <%= link_to "View all users →", admin_users_path, class: "text-sm text-purple-600 hover:text-purple-700" %>
+  <% end %>
+</div>

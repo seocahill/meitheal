@@ -1,0 +1,14 @@
+Booking confirmed
+
+Hi <%= @booking.user.name %>,
+
+Your space booking is confirmed.
+
+<%= render "details", booking: @booking %>
+<% unless @booking.paid? %>
+Payment is still due for this booking.
+
+<% end %>
+View your dashboard: <%= dashboard_url %>
+
+THENCF
