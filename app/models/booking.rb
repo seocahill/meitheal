@@ -13,6 +13,12 @@ class Booking < ApplicationRecord
   validate :ends_after_starts
   validate :no_overlapping_bookings
   validate :agreements_accepted, on: :create
+  validates :requested_starts_at, presence: true, on: :date_change
+  validates :requested_starts_at, on: :date_change, allow_nil: true,
+            comparison: { greater_than: ->(_booking) { Time.current }, message: "must be in the future" }
+
+  # Moving a booking, by any route, settles a request to move it.
+  before_update -> { self.requested_starts_at = nil }, if: :starts_at_changed?
 
   enum :status, { pending: 0, confirmed: 1, cancelled: 2 }, default: :pending
 
@@ -30,6 +36,10 @@ class Booking < ApplicationRecord
   scope :unpaid, -> { where(paid: false).where.not(status: :cancelled) }
   scope :overdue, -> { where("ends_at < ?", 2.weeks.ago) }
   scope :ended, -> { where("ends_at < ?", Time.current) }
+  # Confirmed bookings whose booker has asked for a date that is taken, for an editor to decide.
+  scope :with_date_change_request, -> {
+    confirmed.where("requested_starts_at > ?", Time.current).order(:requested_starts_at)
+  }
 
   # How many confirmed bookings each of these bookers has had and not paid for, by user id. Editors
   # use it to spot a booker with money outstanding when deciding whether to confirm.
@@ -124,7 +134,55 @@ class Booking < ApplicationRecord
     self.user == user || user.can_edit?
   end
 
+  def date_changeable_by?(user)
+    confirmed? && starts_at.future? && editable_by?(user)
+  end
+
+  # Moves a confirmed booking to a new start, keeping its length. If anything else is booked
+  # then, the booking keeps its date and the new one is recorded for an editor to decide.
+  # Returns false, with errors, if the new start is missing or past.
+  def request_date_change(new_starts_at)
+    transaction do
+      self.requested_starts_at = new_starts_at
+      next false unless valid?(:date_change)
+
+      move_to_requested_date if requested_date_clashes.none?
+      save
+    end
+  end
+
+  def date_change_requested?
+    confirmed? && requested_starts_at.present? && requested_starts_at.future?
+  end
+
+  def requested_ends_at
+    requested_starts_at + (ends_at - starts_at)
+  end
+
+  # Bookings in the same space, or one linked to it, at the requested time.
+  def requested_date_clashes
+    bookings_overlapping(requested_starts_at, requested_ends_at, space_ids: [ space_id, *space.linked_space_ids ])
+  end
+
+  # An editor's yes to the requested date. Like confirming, it allows a clash in the same space
+  # but not in a linked one: that returns false, with errors.
+  def accept_date_change(editor)
+    move_to_requested_date
+    update(approved_by: editor, approved_at: Time.current)
+  end
+
   private
+
+  def move_to_requested_date
+    assign_attributes(starts_at: requested_starts_at, ends_at: requested_ends_at, requested_starts_at: nil)
+  end
+
+  def bookings_overlapping(from, to, space_ids:)
+    overlapping = Booking.where(space_id: space_ids)
+      .where.not(status: :cancelled)
+      .where("starts_at < ? AND ends_at > ?", to, from)
+    persisted? ? overlapping.where.not(id: id) : overlapping
+  end
 
   # The payment sits on the booker's membership, which it does not renew. A booker with no
   # membership gets an associate one.
@@ -151,12 +209,7 @@ class Booking < ApplicationRecord
     linked_ids = space.linked_space_ids
     return if linked_ids.empty?
 
-    overlapping = Booking.where(space_id: linked_ids)
-      .where.not(status: :cancelled)
-      .where("starts_at < ? AND ends_at > ?", ends_at, starts_at)
-    overlapping = overlapping.where.not(id: id) if persisted?
-
-    if overlapping.exists?
+    if bookings_overlapping(starts_at, ends_at, space_ids: linked_ids).exists?
       errors.add(:base, "conflicts with an existing booking on a linked space")
     end
   end

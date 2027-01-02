@@ -1,0 +1,13 @@
+<h1>Date change declined</h1>
+
+<p>Hi <%= @booking.user.name %>,</p>
+
+<p>Your request to move your booking to <%= booking_times(@requested_starts_at, @requested_ends_at) %> was declined. Your booking keeps its current date:</p>
+
+<%= render "details", booking: @booking %>
+
+<p>
+  <%= link_to "Contact us", contact_url %> if you have a question.
+</p>
+
+<p>THENCF</p>
