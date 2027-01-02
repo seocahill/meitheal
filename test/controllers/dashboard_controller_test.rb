@@ -177,6 +177,24 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_no_match "Get started", response.body
   end
 
+  test "with f280 on, each of the member's proposals links to its opportunity" do
+    Flipper.enable(:f280_proposal_outcome)
+    expired = funding_opportunities(:expired_grant)
+    expired.proposals.create!(user: @user, title: "Late Idea", status: :rejected)
+    sign_in_as(@user)
+    get dashboard_path
+    assert_select "a[href=?]", funding_opportunity_path(expired), text: "Late Idea"
+  end
+
+  test "with f280 off, the member's proposals are not linked" do
+    expired = funding_opportunities(:expired_grant)
+    expired.proposals.create!(user: @user, title: "Late Idea", status: :rejected)
+    sign_in_as(@user)
+    get dashboard_path
+    assert_includes response.body, "Late Idea"
+    assert_select "a[href=?]", funding_opportunity_path(expired), count: 0
+  end
+
   def sign_up(name, created_at)
     user = User.create!(email_address: "#{name.parameterize}@example.com", password: "password123",
                         approved: false, created_at: created_at)
