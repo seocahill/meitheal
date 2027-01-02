@@ -1,0 +1,40 @@
+<div class="max-w-2xl mx-auto px-4 py-8">
+  <header class="mb-8">
+    <h1 class="text-2xl font-bold tracking-wide uppercase"><%= t("events") %></h1>
+    <% if authenticated? %>
+      <p class="mt-2">
+        <%= link_to "Create Event", new_event_path, class: "text-sm text-gray-600 hover:text-gray-900 underline" %>
+      </p>
+    <% end %>
+  </header>
+
+  <section id="upcoming-events">
+    <h2 class="text-lg font-semibold text-gray-900 mb-4"><%= t("upcoming") %></h2>
+    <% if @upcoming_pagy.count.zero? %>
+      <p class="text-gray-500"><%= t("no_upcoming_events") %></p>
+    <% else %>
+      <div class="space-y-12">
+        <%= render partial: "listing", collection: @upcoming_events, as: :event %>
+      </div>
+
+      <% if @upcoming_pagy.last > 1 %>
+        <nav class="mt-12 text-center text-sm">
+          <%== @upcoming_pagy.series_nav %>
+        </nav>
+      <% end %>
+    <% end %>
+  </section>
+
+  <% if @pagy.count.positive? %>
+    <section id="past-events" class="mt-16">
+      <h2 class="text-lg font-semibold text-gray-900 mb-4"><%= t("past_events") %></h2>
+      <div class="space-y-12">
+        <%= render partial: "listing", collection: @events, as: :event %>
+      </div>
+
+      <nav class="mt-12 text-center text-sm">
+        <%== @pagy.series_nav %>
+      </nav>
+    </section>
+  <% end %>
+</div>

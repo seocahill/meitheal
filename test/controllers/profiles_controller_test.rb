@@ -106,4 +106,48 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
     }
     assert_nil @owner_profile.reload.interests
   end
+
+  test "saving a profile without choosing an image keeps its portfolio" do
+    @owner_profile.portfolio_images.attach(fixture_file_upload("sample.png", "image/png"))
+    sign_in_as(@owner)
+
+    get my_profile_path
+    patch my_profile_path, params: {
+      profile: { bio: "A new bio", portfolio_images: submitted_attachment_values("profile[portfolio_images][]") }
+    }
+
+    assert_redirected_to profile_path(@owner_profile)
+    assert_equal 1, @owner_profile.reload.portfolio_images.count
+  end
+
+  test "uploading a portfolio image adds it alongside existing ones" do
+    @owner_profile.portfolio_images.attach(fixture_file_upload("sample.png", "image/png"))
+    sign_in_as(@owner)
+
+    get my_profile_path
+    images = submitted_attachment_values("profile[portfolio_images][]") + [ fixture_file_upload("sample.png", "image/png") ]
+    patch my_profile_path, params: {
+      profile: { bio: "A new bio", portfolio_images: images }
+    }
+
+    assert_equal 2, @owner_profile.reload.portfolio_images.count
+  end
+
+  test "an invalid profile save keeps the existing portfolio on the re-rendered form" do
+    @owner_profile.portfolio_images.attach(fixture_file_upload("sample.png", "image/png"))
+    sign_in_as(@owner)
+
+    get my_profile_path
+    images = submitted_attachment_values("profile[portfolio_images][]") + [ fixture_file_upload("sample.png", "image/png") ]
+    patch my_profile_path, params: {
+      profile: { name: "", portfolio_images: images }
+    }
+    assert_response :unprocessable_entity
+
+    patch my_profile_path, params: {
+      profile: { name: "Fixed Name", portfolio_images: submitted_attachment_values("profile[portfolio_images][]") }
+    }
+    assert_redirected_to profile_path(@owner_profile)
+    assert_equal 1, @owner_profile.reload.portfolio_images.count
+  end
 end

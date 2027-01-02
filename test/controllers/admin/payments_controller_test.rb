@@ -53,6 +53,7 @@ class Admin::PaymentsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "recording a membership payment renews an unpaid membership" do
+    travel_to Date.new(2026, 6, 15) # on 31 December a payment covers the next year instead
     unpaid = Membership.create!(user: @viewer, membership_type: :full, starts_on: Date.current)
     sign_in_as(@owner)
 

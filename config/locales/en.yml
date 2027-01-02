@@ -27,6 +27,9 @@ en:
   funding: "Funding"
   privacy: "Privacy"
   switch_language: "Gaeilge"
+  menu: "Menu"
+  open_menu: "Open menu"
+  close_menu: "Close menu"
 
   # Auth
   sign_in: "Sign In"
@@ -73,6 +76,8 @@ en:
 
   # Events
   no_events: "No events yet."
+  past_events: "Past events"
+  no_upcoming_events: "Nothing coming up yet."
   sold_out: "Sold Out"
   online_sales_closed: "Online sales closed"
   on_sale_from: "On sale from"
@@ -132,5 +137,7 @@ en:
   # Names shown in validation messages
   activerecord:
     attributes:
+      booking:
+        requested_starts_at: "New start time"
       payment:
         amount_cents: "Amount"
