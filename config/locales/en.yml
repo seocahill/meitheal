@@ -133,5 +133,7 @@ en:
   # Names shown in validation messages
   activerecord:
     attributes:
+      booking:
+        requested_starts_at: "New start time"
       payment:
         amount_cents: "Amount"

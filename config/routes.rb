@@ -169,6 +169,7 @@ Rails.application.routes.draw do
       patch :cancel
       patch :mark_as_paid
     end
+    resource :date_change, controller: "booking_date_changes", only: [ :new, :create, :update, :destroy ]
   end
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
