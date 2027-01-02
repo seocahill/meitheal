@@ -1,0 +1,17 @@
+<h1>Booking declined</h1>
+
+<p>Hi <%= @booking.user.name %>,</p>
+
+<p>Your space booking request was declined.</p>
+
+<%= render "details", booking: @booking %>
+
+<p>
+  <%= link_to "See the calendar", calendar_url %> to look for another date.
+</p>
+
+<p>
+  <%= link_to "Contact us", contact_url %> if you have a question.
+</p>
+
+<p>THENCF</p>

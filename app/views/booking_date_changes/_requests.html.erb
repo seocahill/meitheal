@@ -1,0 +1,30 @@
+<%# Confirmed bookings whose booker wants a date that was taken, for an editor to approve or decline. %>
+<% if requests.any? %>
+  <div class="mb-8 bg-amber-50 border border-amber-200 rounded-lg p-4">
+    <h2 class="text-lg font-semibold text-amber-800 mb-3">Date Changes Needing Approval</h2>
+    <div class="space-y-2">
+      <% requests.each do |booking| %>
+        <% clashes = booking.requested_date_clashes.includes(:space) %>
+        <div data-date-change-request="<%= booking.id %>" class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 bg-white rounded p-3 border border-amber-200">
+          <div>
+            <span class="font-medium"><%= booking.title %></span>
+            <span class="text-sm text-gray-400 ml-2">by <%= booking.user.name %></span>
+            <p class="text-sm text-gray-500"><%= booking.space.name %></p>
+            <p class="text-sm text-gray-500">From <%= booking_times(booking.starts_at, booking.ends_at) %></p>
+            <p class="text-sm text-gray-500">To <%= booking_times(booking.requested_starts_at, booking.requested_ends_at) %></p>
+            <% clashes.each do |clash| %>
+              <p class="text-sm text-amber-800">Clashes with <%= clash.title %> (<%= clash.status %>), <%= clash.space.name %>, <%= booking_times(clash.starts_at, clash.ends_at) %></p>
+            <% end %>
+            <% if clashes.empty? %>
+              <p class="text-sm text-green-700">The new date is now free.</p>
+            <% end %>
+          </div>
+          <div class="flex gap-2">
+            <%= button_to "Approve", booking_date_change_path(booking), method: :patch, class: "px-3 py-1 bg-green-600 text-white text-sm rounded hover:bg-green-700" %>
+            <%= button_to "Decline", booking_date_change_path(booking), method: :delete, form: { data: { turbo_confirm: "Decline this date change? The booking keeps its current date." } }, class: "px-3 py-1 bg-red-600 text-white text-sm rounded hover:bg-red-700" %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </div>
+<% end %>
