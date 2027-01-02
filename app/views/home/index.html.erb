@@ -25,6 +25,12 @@
           <%= link_to t("my_account"), my_profile_path, class: "menu-highlight inline-block" %>
         <% end %>
       </nav>
+
+      <% if @show_upcoming_events_on_phones && @upcoming_events.any? %>
+        <div id="upcoming-events-phone" class="lg:hidden mt-12 w-0 min-w-full">
+          <%= render "upcoming_events" %>
+        </div>
+      <% end %>
     </div>
 
     <!-- Bottom section -->
@@ -54,25 +60,7 @@
   <!-- Right side: Content area (optional upcoming events) -->
   <div class="hidden lg:flex flex-1 items-end justify-end p-12">
     <% if @upcoming_events.any? %>
-      <div class="bg-black/30 backdrop-blur-sm rounded-2xl p-6 max-w-md">
-        <h2 class="text-white font-bold text-xl mb-4"><%= t("upcoming") %></h2>
-        <div class="space-y-4">
-          <% @upcoming_events.each do |event| %>
-            <%= link_to event_path(event), class: "block group" do %>
-              <p class="text-white font-medium group-hover:text-pink-200 transition-colors">
-                <%= event.title %>
-              </p>
-              <p class="text-white/60 text-sm">
-                <%= event.starts_at.strftime("%d %b") %>
-                <% if event.venue_name.present? %>
-                  &middot; <%= event.venue_name %>
-                <% end %>
-              </p>
-            <% end %>
-          <% end %>
-        </div>
-        <%= link_to t("view_all_events"), events_path, class: "inline-block mt-4 text-white/80 hover:text-white text-sm" %>
-      </div>
+      <%= render "upcoming_events" %>
     <% end %>
   </div>
 </div>
