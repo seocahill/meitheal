@@ -8,7 +8,7 @@ class ProjectsController < ApplicationController
 
   def index
     scope = authenticated? ? Post.project : Post.project.published
-    @pagy, @posts = pagy(scope.recent, items: 10)
+    @pagy, @posts = pagy(scope.recent.with_attached_featured_image, items: 10)
   end
 
   def show

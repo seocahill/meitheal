@@ -16,7 +16,7 @@
     <h1 class="text-3xl font-bold mb-6"><%= @post.title %></h1>
 
     <% if @post.featured_image.attached? %>
-      <%= image_tag @post.featured_image, alt: @post.title, class: "w-full mb-8 not-prose" %>
+      <%= sized_image_tag @post.featured_image, :display, alt: @post.title, class: "w-full mb-8 not-prose" %>
     <% end %>
 
     <p class="text-gray-500 text-sm">

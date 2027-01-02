@@ -34,11 +34,11 @@
     </div>
   <% else %>
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      <% @profiles.each do |profile| %>
+      <% @profiles.each_with_index do |profile, index| %>
         <div class="card p-6">
           <div class="flex items-start gap-4">
             <% if profile.avatar.attached? %>
-              <%= image_tag profile.avatar, class: "w-14 h-14 rounded-full object-cover ring-2 ring-purple-100" %>
+              <%= sized_image_tag profile.avatar, :thumb, class: "w-14 h-14 rounded-full object-cover ring-2 ring-purple-100", loading: ("lazy" if index.positive?) %>
             <% else %>
               <div class="w-14 h-14 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white text-xl font-bold">
                 <%= profile.name.first.upcase %>

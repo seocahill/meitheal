@@ -3,7 +3,10 @@ class Post < ApplicationRecord
 
   belongs_to :user
   has_rich_text :body
-  has_one_attached :featured_image
+  has_one_attached :featured_image do |image|
+    # Twice the 640px column it is shown in, for high-density screens
+    image.variant :display, resize_to_limit: [ 1280, nil ]
+  end
 
   validates :title, presence: true
   validates :slug, presence: true, uniqueness: true, format: { with: /\A[a-z0-9-]+\z/, message: "only allows lowercase letters, numbers, and hyphens" }
