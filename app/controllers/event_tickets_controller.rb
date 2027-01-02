@@ -2,6 +2,8 @@ class EventTicketsController < ApplicationController
   allow_unauthenticated_access only: [ :new, :create_checkout, :complete, :receipt ]
   before_action :set_event
 
+  PAYMENT_NOT_COMPLETED = "Payment was not completed. Please try again.".freeze
+
   def new
     unless @event.ticketing_available?
       redirect_to event_path(@event), alert: "Tickets are not currently available for this event." and return
@@ -86,7 +88,7 @@ class EventTicketsController < ApplicationController
         redirect_to receipt_event_tickets_path(@event, checkout_id: ticket.sumup_checkout_id)
       else
         ticket.update!(status: :failed)
-        redirect_to event_path(@event), alert: "Payment was not completed. Please try again."
+        redirect_to event_path(@event), alert: PAYMENT_NOT_COMPLETED
       end
     rescue => e
       Rails.logger.error("Ticket checkout verification failed: #{e.message}")
@@ -95,8 +97,14 @@ class EventTicketsController < ApplicationController
   end
 
   def receipt
-    @ticket = @event.tickets.find_by(sumup_checkout_id: params[:checkout_id])
-    redirect_to event_path(@event) unless @ticket
+    # Door bookings have no checkout id, so a blank one must never look one up.
+    @ticket = @event.tickets.find_by(sumup_checkout_id: params[:checkout_id]) if params[:checkout_id].present?
+
+    if @ticket.nil?
+      redirect_to event_path(@event)
+    elsif !@ticket.paid? && Flipper.enabled?(:f272_receipt_paid_only, Current.user)
+      redirect_to event_path(@event), alert: PAYMENT_NOT_COMPLETED
+    end
   end
 
   private
