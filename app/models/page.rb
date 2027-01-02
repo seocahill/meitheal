@@ -1,4 +1,6 @@
 class Page < ApplicationRecord
+  include Summarizable
+
   has_rich_text :content
 
   # Nav location determines where the page link appears
@@ -32,6 +34,11 @@ class Page < ApplicationRecord
 
   def self.find_by_slug(slug)
     find_by!(slug: slug)
+  end
+
+  # The start of the content, for link previews.
+  def summary
+    summarize_rich_text(content)
   end
 
   private
