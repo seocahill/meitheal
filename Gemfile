@@ -109,7 +109,7 @@ gem "flipper", "~> 1.5"
 gem "flipper-active_record", "~> 1.5"
 gem "flipper-ui", "~> 1.5"
 
-gem "webmock", "~> 4.3", group: :test
+gem "webmock", "~> 6.0", group: :test
 
 gem "sentry-ruby"
 gem "sentry-rails"
